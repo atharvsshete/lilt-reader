@@ -25,7 +25,8 @@ browser.runtime.onMessage.addListener((token,sender)=>{
 async function launch(tab, action="listen", target) {
   if (!tab) [tab] = await browser.tabs.query({active:true,currentWindow:true});
   if (!tab) return;
-  let pdf=/\.pdf(?:[?#]|$)/i.test(tab.url||"");
+  const url = tab.url || "";
+  let pdf = /\.pdf(?:[?#]|$)/i.test(url) || /\/pdf\//i.test(url);
   try {
     if(!pdf) [pdf]=await browser.tabs.executeScript(tab.id,{code:'document.contentType==="application/pdf"'});
     if(!pdf && action!=="focused"){
@@ -33,7 +34,13 @@ async function launch(tab, action="listen", target) {
       await browser.tabs.sendMessage(tab.id,{action,target},{frameId:0});
       return;
     }
-  } catch {} // Firefox restricts injection on some pages.
+  } catch {
+    // Firefox blocks script injection on its built-in PDF viewer (even when the URL has no .pdf suffix)
+    // and on file:// PDFs. Treat unscriptable http(s)/file tabs as PDF handoffs unless focused mode was asked.
+    if (!pdf && action !== "focused" && /^(?:https?:|file:)/i.test(url) && !/^https:\/\/(?:addons|accounts)\.mozilla\.org\//i.test(url)) {
+      pdf = true;
+    }
+  }
   return reader(tab,pdf);
 }
 browser.browserAction.onClicked.addListener(tab=>launch(tab));

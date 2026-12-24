@@ -641,7 +641,7 @@ async function loadOnlinePDF(url, { requestPermission = true } = {}) {
       const res = await fetch(url, {
         credentials: "omit",
         referrerPolicy: "no-referrer",
-        redirect: "error"
+        redirect: "follow"
       });
       if (!res.ok) throw Error();
       return await res.arrayBuffer();
