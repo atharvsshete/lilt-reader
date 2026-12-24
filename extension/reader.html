@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Lilt Reader</title>
+<link rel="stylesheet" href="reader.css"><link rel="icon" href="icon.svg">
+<header><strong><img src="icon.svg" width="30" alt=""> Lilt</strong>
+<label class="file"><i data-icon="folder"></i>Open PDF<input id="file" type="file" accept="application/pdf,.pdf"></label></header>
+<main>
+<form hidden><div class="sheet"><i data-icon="paper"></i></div><h1>Listen to a PDF</h1><p>Choose a text PDF to hear it read aloud in English.<br>Speech stays on this device.</p>
+<label class="file primary" for="file"><i data-icon="folder"></i>Choose a PDF</label><small>or paste a direct link</small>
+<input type="url" id="url" placeholder="https://…" aria-label="Direct PDF link" required><button>Load link</button></form>
+<article><h1 id="title"></h1><div id="body"></div></article>
+</main>
+<footer><button id="from" hidden>Read from selection</button><div role="status" id="status">Opening…</div>
+<section aria-label="Playback">
+<button id="prev" aria-label="Previous sentence" title="Previous (←)">❮</button>
+<button id="play" aria-label="Play" title="Play or pause (Space)">▶</button>
+<button id="next" aria-label="Next sentence" title="Next (→)">❯</button>
+<button id="browse" aria-haspopup="dialog"><i data-icon="wave"></i><b></b><i data-icon="down"></i></button><select hidden id="voice" aria-label="English voice"></select><select id="speed" aria-label="Speed"></select>
+</section><progress value="0" max="1" aria-label="Reading progress"></progress></footer>
+<dialog aria-labelledby="heading"><div class="row"><h2 id="heading">Choose a voice</h2><button id="close" aria-label="Close"><i data-icon="close"></i></button></div>
+<p>904 English voices. Names are aliases, not speaker identities.</p>
+<div class="row"><input autofocus type="search" id="search" placeholder="Search by alias or number" aria-label="Search voices"><button id="saved" aria-pressed="false">Favorites</button></div>
+<div id="feedback" role="status"></div><div id="list"></div></dialog>
+<script type="module" src="reader.js"></script></html>
