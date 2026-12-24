@@ -1,0 +1,8 @@
+{
+  "dependencies": {
+    "@mozilla/readability": "^0.6.0",
+    "geckodriver": "^8.0.0",
+    "pdfjs-dist": "^4.10.38",
+    "selenium-webdriver": "^4.55.0"
+  }
+}
