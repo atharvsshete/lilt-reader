@@ -8,21 +8,20 @@ const server=http.createServer((req,res)=>{
 });
 (async()=>{
   server.listen(0,"127.0.0.1");
-  const options=new firefox.Options().setPreference("zen.welcome-screen.seen",true).addArguments("-headless").setBinary(process.env.BROWSER_BIN||"/usr/bin/firefox");
+  const options=new firefox.Options().addArguments("-headless").setBinary("/usr/bin/firefox");
   const service=new firefox.ServiceBuilder(process.env.GECKODRIVER).addArguments("--allow-system-access");
   const driver=await new Builder().forBrowser("firefox").setFirefoxOptions(options).setFirefoxService(service).build();
   const el=id=>driver.findElement(By.id(id));
   const js=(s,...args)=>driver.executeScript(s,...args);
-  const wait=s=>driver.wait(()=>js("return "+s),40000,s);
+  const wait=s=>driver.wait(()=>js("return "+s),150000,s,250);
   const shot=async name=>{
     fs.mkdirSync("review",{recursive:true});
     assert(await js("return document.documentElement.scrollWidth<=innerWidth"));
-    fs.writeFileSync("review/"+(process.env.BROWSER_BIN?"zen-":"")+name+".png",await driver.takeScreenshot(),"base64");
+    fs.writeFileSync("review/"+name+".png",await driver.takeScreenshot(),"base64");
   };
   try{
     await driver.installAddon(path.resolve("dist/lilt-reader.zip"),true);
     const base="http://127.0.0.1:"+server.address().port;
-    if(process.env.BROWSER_BIN) await driver.switchTo().newWindow("tab");
     await driver.get(base);
     const before=await driver.getAllWindowHandles();
     await driver.setContext("chrome");
@@ -41,6 +40,7 @@ const server=http.createServer((req,res)=>{
     console.log(await el("body").getText());
     assert.match(await driver.findElement(By.css(".active")).getText(),/^The winter/);
     assert.doesNotMatch(await el("body").getText(),/Ignore this/);
+    await wait('!document.getElementById("download").hidden'); await el("download").click();
     await wait('document.querySelector("#status").textContent.includes("Reading")');
     await wait('CSS.highlights.get("lilt-word")?.size && document.querySelector("audio").currentTime>0.15');
     console.log("Article playing",await el("status").getText());
@@ -53,19 +53,19 @@ const server=http.createServer((req,res)=>{
     await shot("dark");
     await js('document.documentElement.style.colorScheme=""');
     await el("browse").click();
-    assert.equal(await js('return new Set([...document.querySelectorAll(".pick")].map(b=>b.firstChild.textContent)).size'),904);
+    assert.equal(await js('return new Set([...document.querySelectorAll(".pick")].map(b=>b.firstChild.textContent)).size'),16);
     await driver.findElement(By.css("#list .row button:last-child")).click();
     await shot("voices");
     await el("saved").click();
     assert.equal(await js('return document.querySelectorAll(".pick").length'),1);
     await el("saved").click();
-    await el("search").sendKeys("904");
-    assert.match(await driver.findElement(By.css(".pick")).getText(),/904/);
+    await el("search").sendKeys("8");
+    assert.match(await driver.findElement(By.css(".pick")).getText(),/8/);
     await driver.findElement(By.css("#list button")).click();
     await wait('document.getElementById("sample").currentTime>0.1');
     await el("close").click();
     await driver.sleep(400);
-    console.log("904 unique aliases, favorite, search and preview");
+    console.log("16 unique aliases, favorite, search and preview");
     assert.deepEqual(await timing(),paused);
     await js('speed.value="1.5"; speed.dispatchEvent(new Event("change"))');
     await el("play").click();
@@ -113,6 +113,48 @@ const server=http.createServer((req,res)=>{
     await el("next").click();
     await wait('document.querySelector(".active")?.textContent.includes("second page") && document.querySelector("#status").textContent.includes("Reading")');
     console.log("HTTP page two playing");
+    await el("play").click();
+    await driver.setContext("chrome");
+    await js("Services.io.offline=true");
+    await driver.setContext("content");
+    await driver.manage().setTimeouts({script:150000});
+    const measure=async(pack,download)=>driver.executeAsyncScript(`
+      const [pack,download,done]=arguments;
+      const worker=new Worker("speech.js");
+      worker.onerror=e=>done(e.message);
+      worker.onmessage=({data})=>{
+        worker.terminate();
+        if(!data.audio) return done(data);
+        const samples=new Int16Array(data.audio,44);
+        const rms=Math.sqrt(samples.reduce((sum,x)=>sum+x*x,0)/samples.length);
+        done({rms,seconds:samples.length/22050,online:navigator.onLine});
+      };
+      worker.postMessage({id:1,speaker:0,pack,download,text:"This is a new sentence for the voice test."});
+    `,pack,download);
+    await driver.navigate().refresh();
+    await el("file").sendKeys(path.resolve(".test/test.pdf"));
+    await wait('document.querySelector("audio")?.currentTime>0.1');
+    await el("play").click();
+    console.log("Offline PDF replay after reader reload");
+    const us=await measure(0,false);
+    console.log("Fresh offline US worker",us);
+    assert(us.online===false && us.rms>100 && us.seconds>1);
+    await driver.setContext("chrome");
+    await js("Services.io.offline=false");
+    await driver.setContext("content");
+    const uk=await measure(1,true);
+    console.log("UK pack",uk);
+    assert(uk.rms>100 && uk.seconds>1);
+    await driver.executeAsyncScript(`
+      const done=arguments[0];
+      caches.open("voices-v2").then(async cache=>{
+        const key=(await cache.keys()).find(r=>r.url.includes("libritts_r"));
+        await cache.put(key,new Response("bad data"));
+        done(true);
+      });
+    `);
+    assert.match((await measure(0,false)).error,/integrity check failed/);
+    console.log("Corrupt cache rejected");
   }catch(e){ console.error(await driver.getCurrentUrl(),await js("return document.body.innerText.slice(0,500)"));throw e }
   finally{await driver.quit();server.close()}
 })().catch(e=>{console.error(e);process.exit(1)});

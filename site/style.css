@@ -1,0 +1,39 @@
+*{box-sizing:border-box}
+html{background:#f4f8f5;color:#123d35;font:18px/1.6 system-ui,sans-serif}
+body{max-width:1260px;padding:0 5%;margin:auto}
+header,nav,.brand,footer,.wave{display:flex;align-items:center;gap:clamp(12px,3vw,40px)}
+header,footer{justify-content:space-between;padding:26px 0;font-size:.9rem}
+.brand{gap:10px;font-size:1.6rem;font-weight:750;letter-spacing:-.05em;text-decoration:none}
+a{color:inherit;text-underline-offset:5px}
+a:hover{color:#237967}
+.hero,#privacy,ol{display:grid;gap:6%;grid-template-columns:1fr 1fr;align-items:center;padding:6vw 0 8vw}
+h1,h2,h3,p,figure{margin:0}
+h1,h2{line-height:1;letter-spacing:-.06em;font-size:clamp(3rem,6.4vw,5.4rem);text-wrap:balance}
+h2{font-size:clamp(2.2rem,4vw,3.6rem)}
+.hero p{margin:1.4rem 0}
+.action{display:inline-block;border-radius:2rem;padding:.8rem 1.4rem;background:#155d50;color:white;text-decoration:none;font-weight:650}
+.action:hover{background:#103e35;color:white}
+small{display:block;margin-top:1rem;font-size:.78rem}
+figure{padding:10%;background:#fff;border-radius:2rem;box-shadow:0 20px 65px #16413414,12px 12px #c7e6dc;transform:rotate(2deg)}
+figcaption{font-weight:700}
+figure p{font:clamp(1.25rem,2.1vw,1.75rem)/1.56 Georgia,serif}
+mark{color:inherit;background:#ffebad}
+mark b{font-weight:400;background:#ffcb49}
+.wave{gap:10px;font-size:.88rem;font-weight:600}
+.wave span{font-weight:400}
+.wave strong{margin-left:auto}
+#guide,#privacy,footer{border-top:1px solid #b9d0ca}
+#guide{padding:5rem 0}
+ol{grid-template-columns:repeat(3,1fr);align-items:start;padding:0;margin:3rem 0 0;list-style-position:inside}
+li::marker{font-weight:bold;color:#267664}
+h3{display:inline;font-size:1.25rem}
+h3:after{content:"";display:block;margin-bottom:.75rem}
+kbd{white-space:nowrap;font-size:.85em}
+#privacy p+p{margin-top:1rem}
+@media(max-width:800px){
+.hero,#privacy,ol{grid-template-columns:1fr;gap:2rem}
+.hero,#guide,#privacy{padding:3rem 0}
+figure{margin:0 10px 0 5px;padding:8%}
+header,footer{font-size:.8rem;flex-wrap:wrap}
+.wave{flex-wrap:wrap;font-size:.78rem}
+}

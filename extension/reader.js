@@ -36,55 +36,59 @@ const clean = text => text.replace(/\s+/g," ").trim();
 let parts = [], index = 0, playing = false, generation = 0, port, serial = 0;
 let currentURL, pdfJob = 0, note = "";
 const pending = new Map(), cache = new Map();
-const first="Amber Blue Coral Dawn Ember Fern Golden Hazel Indigo Jade Kiwi Lilac Misty Nova Olive Pearl Quiet Ruby Silver Teal Umber Violet Winter Yellow Azure Bright Copper Deep Evening Fresh Gentle Honey".split(" ");
-const last="Willow Harbor Finch Grove Lark Meadow Pine River Wren Bay Cedar Dune Field Lake Maple Oak Reef Star Vale Brook Cloud Garden Hill Moon Ridge Stone Trail Wood Sky".split(" ");
-const names=Array.from({length:904},(_,n)=>first[n%32]+" "+last[(n*11+Math.floor(n/32))%29]);
+const names="Avery Ellis June Rowan Max Hazel Iris Felix Nina Leo Ada Oliver Bea Clara Kit Hugo".split(" ");
+const speakers=[0,7,18,39,108,240,510,872,0,3,9,16,34,51,72,101];
 names.forEach((name,n)=>$("voice").add(new Option(name+" · "+(n+1),n)));
 
 for(const rate of [.5,.75,.9,1,1.1,1.25,1.5,1.75,2,2.5]) $("speed").add(new Option(rate+"×",rate));
 $("speed").value = localStorage.speed || "1";
-$("voice").value = localStorage.voice || "0";
+$("voice").value = localStorage.voice2 || "0";
 $("speed").onchange = () => {
   localStorage.speed = $("speed").value;
   audio.playbackRate = Number($("speed").value);
 };
 $("voice").onchange = () => {
   document.querySelector("#browse b").textContent=names[$("voice").value];
-  localStorage.voice = $("voice").value;
+  localStorage.voice2 = $("voice").value;
   cache.clear();
   seek(index);
 };
 
-function synth(i, speaker=Number($("voice").value)) {
+function synth(i, speaker=Number($("voice").value),download=false) {
   if(cache.has(i)) return cache.get(i);
-  if(!port) {
-    const connection = browser.runtime.connectNative("lilt.reader");
-    port = connection;
-    connection.onMessage.addListener(({id,chunk,error,done})=>{
-      const task = pending.get(id);
+  const pack=Number(speaker>=8);
+  if(!port){
+    port=new Worker("speech.js");
+    port.onmessage=({data:{id,audio,error,missing}})=>{
+      const task=pending.get(id);
       if(!task) return;
-      if(chunk) task.chunks.push(Uint8Array.from(atob(chunk), c=>c.charCodeAt(0)));
-      if(done || error) {
-        pending.delete(id);
-        if(error) task.reject(new Error(error));
-        else task.resolve(new Blob(task.chunks,{type:"audio/wav"}));
-      }
-    });
-    connection.onDisconnect.addListener(()=>{
-      if(port !== connection) return;
-      port = null;
-      for(const task of pending.values()) task.reject(new Error("Speech helper unavailable. Run install.sh, then press Play."));
+      pending.delete(id);
+      if(missing) task.reject(Error("Download the "+(task.pack?"UK":"US")+" pack first."));
+      else if(error) task.reject(Error(error));
+      else task.resolve(new Blob([audio],{type:"audio/wav"}));
+    };
+    port.onerror=e=>{
+      for(const task of pending.values()) task.reject(Error(e.message));
       pending.clear();
+      port.terminate();
+      port=null;
       cache.clear();
-    });
+    };
   }
-  const job = new Promise((resolve,reject)=>{
-    const id = ++serial;
-    pending.set(id,{resolve,reject,chunks:[]});
-    port.postMessage({id,text:i===null ? "The morning sun warmed the garden, and a breeze moved through the trees." : parts[i].textContent.trim(),speaker});
+  const job=new Promise((resolve,reject)=>{
+    const id=++serial;
+    pending.set(id,{resolve,reject,pack});
+    port.postMessage({id,text:i===null ? "The morning sun warmed the garden, and a breeze moved through the trees." : parts[i].textContent.trim(),speaker:speakers[speaker],pack,download});
   });
   if(i!==null) cache.set(i,job);
+  job.catch(()=>{if(cache.get(i)===job) cache.delete(i)});
   return job;
+}
+function offerDownload(button,error,retry){
+  if(!error.message.startsWith("Download the ")) return;
+  button.textContent="Download "+(error.message.includes("UK")?"UK · 77":"US · 78")+" MB from Hugging Face";
+  button.hidden=false;
+  button.onclick=()=>{button.hidden=true;retry()};
 }
 function controls(message) {
   $("play").innerHTML = icon(playing ? "pause" : "play");
@@ -92,6 +96,7 @@ function controls(message) {
   status(message || [note, (index+1)+" / "+parts.length, playing ? "Reading" : "Paused"].filter(Boolean).join(" · "));
 }
 function reset() {
+  $("download").hidden=true;
   cancelAnimationFrame(frame);
   CSS.highlights.delete("lilt-word");
   wordIndex=-1;
@@ -102,13 +107,14 @@ function reset() {
   if(currentURL) URL.revokeObjectURL(currentURL);
   currentURL = null;
 }
-async function speak() {
+async function speak(download=false) {
+  $("download").hidden=true;
   const token = ++generation;
   playing = true;
-  controls(currentURL ? "" : "Preparing speech…");
+  controls(download ? "Downloading and verifying voice…" : currentURL ? "" : "Preparing speech…");
   try {
     if(!currentURL) {
-      const blob = await synth(index);
+      const blob = await synth(index,undefined,download);
       if(token !== generation) return;
       currentURL = URL.createObjectURL(blob);
       audio.src = currentURL;
@@ -123,6 +129,7 @@ async function speak() {
     playing = false;
     cache.delete(index);
     reset();
+    offerDownload($("download"),e,()=>speak(true));
     controls(e.name==="NotAllowedError" ? "Press Play to allow audio." : e.message);
   }
 }
@@ -316,7 +323,7 @@ function initVoices(){
   document.querySelectorAll("[data-icon]").forEach(el=>el.innerHTML=icon(el.dataset.icon));
   for(const key of ["prev","next","play"]) $(key).innerHTML=icon(key);
   document.querySelector("#browse b").textContent=names[$("voice").value];
-  const dialog=document.querySelector("dialog"), favorites=new Set(JSON.parse(localStorage.favorites||"[]"));
+  const dialog=document.querySelector("dialog"), favorites=new Set(JSON.parse(localStorage.favorites2||"[]"));
   const sample=new Audio();
   sample.id="sample";
   document.body.append(sample);
@@ -332,22 +339,26 @@ function initVoices(){
     $("feedback").textContent="Select a name to use it, or preview with the play button.";
   }
   sample.onended=stop;
-  async function preview(n,button){
+  async function preview(n,button,download=false){
     const cancel=active===button;
     stop();
     if(cancel) return;
     active=button;
     const id=token;
     button.innerHTML=icon("stop");
-    $("feedback").textContent="Preparing "+names[n]+"…";
+    $("feedback").textContent=download ? "Downloading and verifying voice…" : "Preparing "+names[n]+"…";
     try {
-      const blob=await synth(null,n);
+      const blob=await synth(null,n,download);
       if(token!==id) return;
       sample.src=URL.createObjectURL(blob);
       sample.playbackRate=Number($("speed").value);
       await sample.play();
       if(token===id) $("feedback").textContent="Previewing "+names[n];
-    } catch(e){ if(token===id){stop(); $("feedback").textContent=e.message;} }
+    } catch(e){ if(token===id){stop(); $("feedback").textContent=e.message;
+      const install=document.createElement("button");
+      offerDownload(install,e,()=>preview(n,button,true));
+      if(install.textContent) $("feedback").replaceChildren(install);
+    } }
   }
   function draw(){
     stop();
@@ -361,7 +372,7 @@ function initVoices(){
       row.className="row";
       const current=n===Number($("voice").value);
       if(current) row.classList.add("chosen");
-      row.innerHTML='<button aria-label="Preview '+name+'">'+icon("play")+'</button><button class="pick">'+name+' <small>#'+(n+1)+'</small>'+(current?icon("check"):"")+'</button><button aria-label="Favorite '+name+'" aria-pressed="'+favorites.has(n)+'">'+icon("star")+'</button>';
+      row.innerHTML='<button aria-label="Preview '+name+'">'+icon("play")+'</button><button class="pick">'+name+' <small>'+(n<8?'US':'UK')+' #'+(n+1)+'</small>'+(current?icon("check"):"")+'</button><button aria-label="Favorite '+name+'" aria-pressed="'+favorites.has(n)+'">'+icon("star")+'</button>';
       const [listen,pick,star]=row.children;
       listen.onclick=()=>preview(n,listen);
       pick.onclick=()=>{
@@ -370,7 +381,7 @@ function initVoices(){
       };
       star.onclick=()=>{
         if(favorites.has(n)) favorites.delete(n); else favorites.add(n);
-        localStorage.favorites=JSON.stringify([...favorites]);
+        localStorage.favorites2=JSON.stringify([...favorites]);
         star.ariaPressed=String(favorites.has(n));
         if($("saved").ariaPressed==="true") draw();
       };

@@ -1,7 +1,9 @@
 {
   "dependencies": {
+    "@diffusionstudio/piper-wasm": "1.0.0",
     "@mozilla/readability": "^0.6.0",
     "geckodriver": "^8.0.0",
+    "onnxruntime-web": "1.17.3",
     "pdfjs-dist": "^4.10.38",
     "selenium-webdriver": "^4.55.0"
   }

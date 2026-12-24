@@ -1,10 +1,11 @@
 {
   "manifest_version": 2,
   "name": "Lilt Reader",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "description": "Listen to articles and text PDFs with private, on-device English voices.",
   "browser_specific_settings": {"gecko":{"id":"lilt@reader.local","strict_min_version":"140.0","data_collection_permissions":{"required":["none"]}}},
-  "permissions":["activeTab","nativeMessaging"],
+  "content_security_policy":"script-src 'self' 'wasm-unsafe-eval'; object-src 'none'",
+  "permissions":["activeTab"],
   "optional_permissions":["https://*/*","http://*/*"],
   "icons":{"48":"icon.svg"},
   "browser_action":{"default_title":"Listen with Lilt","default_icon":"icon.svg"},

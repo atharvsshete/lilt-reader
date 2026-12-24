@@ -11,14 +11,14 @@
 <article><h1 id="title"></h1><div id="body"></div></article>
 </main>
 <footer><button id="from" hidden>Read from selection</button><div role="status" id="status">Opening…</div>
-<section aria-label="Playback">
+<button id="download" hidden></button><section aria-label="Playback">
 <button id="prev" aria-label="Previous sentence" title="Previous (←)">❮</button>
 <button id="play" aria-label="Play" title="Play or pause (Space)">▶</button>
 <button id="next" aria-label="Next sentence" title="Next (→)">❯</button>
 <button id="browse" aria-haspopup="dialog"><i data-icon="wave"></i><b></b><i data-icon="down"></i></button><select hidden id="voice" aria-label="English voice"></select><select id="speed" aria-label="Speed"></select>
 </section><progress value="0" max="1" aria-label="Reading progress"></progress></footer>
 <dialog aria-labelledby="heading"><div class="row"><h2 id="heading">Choose a voice</h2><button id="close" aria-label="Close"><i data-icon="close"></i></button></div>
-<p>904 English voices. Names are aliases, not speaker identities.</p>
+<p>English voices · US and UK packs. Names are aliases.</p>
 <div class="row"><input autofocus type="search" id="search" placeholder="Search by alias or number" aria-label="Search voices"><button id="saved" aria-pressed="false">Favorites</button></div>
 <div id="feedback" role="status"></div><div id="list"></div></dialog>
 <script type="module" src="reader.js"></script></html>

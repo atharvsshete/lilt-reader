@@ -3,3 +3,6 @@ native/lib/
 __pycache__/
 dist/
 .test/
+extension/vendor/speech/piper_phonemize.data
+extension/vendor/speech/piper_phonemize.js
+extension/vendor/speech/piper_phonemize.wasm
