@@ -10,6 +10,12 @@ Listen to English articles and text PDFs in desktop Firefox 140 or later. Choose
 
 The demo shows the initial 2.0 preview. It combines two Firefox recordings and skips loading time.
 
+## Choose a reading background
+
+Open **Aa** in the reader to choose White, Paper, Sepia, Sage, Dusk or Midnight. Choose **System** to follow your device’s light or dark setting. Lilt remembers your choice locally and applies it to both articles and PDFs.
+
+![Lilt Reader with the Sage background, highlighted text and reading background menu](review/themes.png)
+
 ## Try the unsigned preview
 
 If you cloned this repository, follow the [build instructions](#development-and-review) first. In Firefox, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and select `dist/lilt-reader.zip`. Temporary installations end when Firefox restarts. A signed release is required for normal persistent installation.

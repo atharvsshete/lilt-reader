@@ -1,4 +1,18 @@
 const $ = id => document.getElementById(id);
+const backgrounds = document.querySelectorAll('input[name="theme"]');
+function applyBackground(value) {
+  const selected = Array.from(backgrounds).find(input=>input.value===value) || backgrounds[0];
+  selected.checked=true;
+  document.documentElement.dataset.theme=selected.value;
+}
+applyBackground(localStorage.background);
+$("themes").onchange = event=>{
+  applyBackground(event.target.value);
+  localStorage.background=event.target.value;
+};
+window.addEventListener("storage",event=>{
+  if(event.key==="background" || event.key===null) applyBackground(event.newValue);
+});
 const form = document.querySelector("form");
 const audio = new Audio();
 document.body.append(audio);
@@ -16,7 +30,7 @@ function trackWord() {
     CSS.highlights.set("lilt-word",new Highlight(range));
     wordIndex=next;
     const rect=range.getBoundingClientRect();
-    if(rect.bottom>innerHeight-$("status").parentNode.offsetHeight-50 || rect.top<12)
+    if(rect.bottom>innerHeight-$("status").parentNode.offsetHeight-50 || rect.top<document.querySelector("header").offsetHeight+8)
       window.scrollBy(0,rect.top-innerHeight*.4);
   }
   if(!audio.paused) frame=requestAnimationFrame(trackWord);

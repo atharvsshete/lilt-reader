@@ -49,9 +49,28 @@ const server=http.createServer((req,res)=>{
     const timing=()=>js('return [document.querySelector("audio").currentTime,[...CSS.highlights.get("lilt-word")][0].startOffset]');
     const paused=await timing();
     await shot("reader");
-    await js('document.documentElement.style.colorScheme="dark"');
+    const selectedTheme=()=>js('return document.querySelector("#themes input:checked").value');
+    const background=()=>js('return getComputedStyle(document.documentElement).backgroundColor');
+    const setTheme=async theme=>{
+      await driver.findElement(By.css('#themes input[value="'+theme+'"]')).click();
+      assert.equal(await selectedTheme(),theme);
+    };
+    assert.equal(await selectedTheme(),"system");
+    await el("appearance").click();
+    const colors=new Set();
+    for(const theme of ["white","paper","sepia","sage","dusk","midnight"]){
+      await setTheme(theme);
+      colors.add(await background());
+    }
+    assert.equal(colors.size,6);
+    await el("appearance").click();
     await shot("dark");
-    await js('document.documentElement.style.colorScheme=""');
+    await el("appearance").click();
+    await setTheme("sage");
+    const sage=await background();
+    await shot("themes");
+    await el("appearance").click();
+    console.log("All six backgrounds and System selectable with playback position intact");
     await el("browse").click();
     assert.equal(await js('return new Set([...document.querySelectorAll(".pick")].map(b=>b.firstChild.textContent)).size'),16);
     await driver.findElement(By.css("#list .row button:last-child")).click();
@@ -108,7 +127,13 @@ const server=http.createServer((req,res)=>{
     await driver.setContext("content");
     await wait('document.querySelector(".active")?.textContent.includes("sample") && document.querySelector("#status").textContent.includes("Reading")');
     console.log("HTTP PDF playing");
+    assert.equal(await background(),sage);
     await shot("mobile");
+    await el("appearance").click();
+    await setTheme("sepia");
+    const sepia=await background();
+    await shot("mobile-themes");
+    await el("appearance").click();
     await el("next").click();
     await el("next").click();
     await wait('document.querySelector(".active")?.textContent.includes("second page") && document.querySelector("#status").textContent.includes("Reading")');
@@ -132,6 +157,9 @@ const server=http.createServer((req,res)=>{
       worker.postMessage({id:1,speaker:0,pack,download,text:"This is a new sentence for the voice test."});
     `,pack,download);
     await driver.navigate().refresh();
+    assert.equal(await selectedTheme(),"sepia");
+    assert.equal(await background(),sepia);
+    console.log("PDF uses article background and saves changes across reloads");
     await el("file").sendKeys(path.resolve(".test/test.pdf"));
     await wait('document.querySelector("audio")?.currentTime>0.1');
     await el("play").click();

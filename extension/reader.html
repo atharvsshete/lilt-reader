@@ -2,7 +2,21 @@
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>Lilt Reader</title>
 <link rel="stylesheet" href="reader.css"><link rel="icon" href="icon.svg">
-<header><strong><img src="icon.svg" width="30" alt=""> Lilt</strong>
+<header>
+<strong><img src="icon.svg" width="24" alt="">Lilt</strong>
+<button id="appearance" popovertarget="themes" title="Reading background" aria-label="Reading background"><i aria-hidden="true">Aa</i></button>
+<div popover id="themes">
+  <fieldset>
+    <legend>Reading background</legend>
+    <label><input type="radio" name="theme" value="system" checked>System</label>
+    <label><input type="radio" name="theme" value="white">White</label>
+    <label><input type="radio" name="theme" value="paper">Paper</label>
+    <label><input type="radio" name="theme" value="sepia">Sepia</label>
+    <label><input type="radio" name="theme" value="sage">Sage</label>
+    <label><input type="radio" name="theme" value="dusk">Dusk</label>
+    <label><input type="radio" name="theme" value="midnight">Midnight</label>
+  </fieldset>
+</div>
 <label class="file"><i data-icon="folder"></i>Open PDF<input id="file" type="file" accept="application/pdf,.pdf"></label></header>
 <main>
 <form hidden><div class="sheet"><i data-icon="paper"></i></div><h1>Listen to a PDF</h1><p>Choose a text PDF to hear it read aloud in English.<br>Speech stays on this device.</p>
@@ -15,7 +29,7 @@
 <button id="prev" aria-label="Previous sentence" title="Previous (←)">❮</button>
 <button id="play" aria-label="Play" title="Play or pause (Space)">▶</button>
 <button id="next" aria-label="Next sentence" title="Next (→)">❯</button>
-<button id="browse" aria-haspopup="dialog"><i data-icon="wave"></i><b></b><i data-icon="down"></i></button><select hidden id="voice" aria-label="English voice"></select><select id="speed" aria-label="Speed"></select>
+<button id="browse" title="Choose a voice" aria-haspopup="dialog"><b></b><i data-icon="down"></i></button><select hidden id="voice" aria-label="English voice"></select><select id="speed" aria-label="Speed"></select>
 </section><progress value="0" max="1" aria-label="Reading progress"></progress></footer>
 <dialog aria-labelledby="heading"><div class="row"><h2 id="heading">Choose a voice</h2><button id="close" aria-label="Close"><i data-icon="close"></i></button></div>
 <p>English voices · US and UK packs. Names are aliases.</p>
