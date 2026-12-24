@@ -22,7 +22,7 @@ const packs=[
   ["en_US","libritts_r","10bb85e071d616fcf4071f369f1799d0491492ab3c5d552ec19fb548fac13195","en-us",.333],
   ["en_GB","vctk","fc3d92d266b1a6c03af2a38215e0eee430ca7fb360f641d7c3dcb17c7670c0f3","en-gb-x-rp",.5]
 ];
-let session, loaded, dictionary, queue=Promise.resolve();
+let session, loaded, dictionary, queue=Promise.resolve(), cancelledUpTo=0;
 async function model(pack,download){
   const [locale,name,hash]=packs[pack];
   const url="https://huggingface.co/rhasspy/piper-voices/resolve/main/en/"+locale+"/"+name+"/medium/"+locale+"-"+name+"-medium.onnx";
@@ -31,14 +31,28 @@ async function model(pack,download){
   const fresh=!response;
   if(fresh){
     if(!download) return null;
-    response=await fetch(url,{credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store"});
-    if(!response.ok) throw Error("Download failed. Check your connection and retry.");
+    const ctrl=new AbortController();
+    const timer=setTimeout(()=>ctrl.abort(),120000);
+    try{
+      response=await fetch(url,{credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store",signal:ctrl.signal});
+    }catch(err){
+      const e=Error(err?.name==="AbortError"?"Download timed out. Retry the download.":"Download failed. Check your connection and retry.");
+      e.downloadFailed=true;
+      throw e;
+    }finally{clearTimeout(timer)}
+    if(!response.ok){
+      const e=Error("Download failed. Check your connection and retry.");
+      e.downloadFailed=true;
+      throw e;
+    }
   }
   const bytes=await response.arrayBuffer();
   const digest=new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
   if(Array.from(digest,n=>n.toString(16).padStart(2,"0")).join("")!==hash){
     await cache.delete(url);
-    throw Error("Voice integrity check failed. Retry the download.");
+    const e=Error("Voice integrity check failed. Retry the download.");
+    e.downloadFailed=true;
+    throw e;
   }
   if(fresh) await cache.put(url,new Response(bytes));
   return new Uint8Array(bytes);
@@ -57,6 +71,7 @@ function wav(samples){
   return buffer;
 }
 async function run({id,text,pack,speaker,download}){
+  if(id<=cancelledUpTo) return;
   if(!session || loaded!==pack){
     const bytes=await model(pack,download);
     if(!bytes) return postMessage({id,missing:true});
@@ -84,5 +99,9 @@ async function run({id,text,pack,speaker,download}){
   postMessage({id,audio},[audio]);
 }
 onmessage=({data})=>{
-  queue=queue.then(()=>run(data)).catch(error=>postMessage({id:data.id,error:String(error)}));
+  if(data?.cancel){
+    cancelledUpTo=Math.max(cancelledUpTo,Number(data.upTo)||0);
+    return;
+  }
+  queue=queue.then(()=>run(data)).catch(error=>postMessage({id:data.id,error:String(error),downloadFailed:Boolean(error?.downloadFailed)}));
 };

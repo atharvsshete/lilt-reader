@@ -1,9 +1,11 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>Lilt Reader</title>
-<link rel="stylesheet" href="reader.css"><link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="reader.css"><link rel="stylesheet" href="pdf.css"><link rel="icon" href="icon.svg">
 <header>
+<button id="back" hidden title="Return to previous page" aria-label="Back to previous page"><i data-icon="back"></i><span>Back</span></button>
 <strong><img src="icon.svg" width="24" alt="">Lilt</strong>
+<button id="view-mode" hidden title="Switch reading view"><i data-icon="article"></i><span>Focused text</span></button>
 <button id="appearance" popovertarget="themes" title="Reading background" aria-label="Reading background"><i aria-hidden="true">Aa</i></button>
 <div popover id="themes">
   <fieldset>
@@ -17,11 +19,12 @@
     <label><input type="radio" name="theme" value="midnight">Midnight</label>
   </fieldset>
 </div>
-<label class="file"><i data-icon="folder"></i>Open PDF<input id="file" type="file" accept="application/pdf,.pdf"></label></header>
+<label class="file"><i data-icon="folder"></i><span>Open PDF</span><input id="file" type="file" accept="application/pdf,.pdf"></label></header>
 <main>
-<form hidden><div class="sheet"><i data-icon="paper"></i></div><h1>Listen to a PDF</h1><p>Choose a text PDF to hear it read aloud in English.<br>Speech stays on this device.</p>
-<label class="file primary" for="file"><i data-icon="folder"></i>Choose a PDF</label><small>or paste a direct link</small>
-<input type="url" id="url" placeholder="https://…" aria-label="Direct PDF link" required><button>Load link</button></form>
+<form hidden><div class="sheet"><i data-icon="paper"></i></div><h1 id="form-title">Listen to a PDF</h1><p id="form-desc">Choose a text PDF to hear it read aloud in English.<br>Speech stays on this device.</p>
+<label id="pick-local" class="file primary" for="file"><i data-icon="folder"></i><span>Choose a PDF</span></label><small id="form-or">or paste a direct link</small>
+<input type="url" id="url" placeholder="https://…" aria-label="Direct PDF link" required><button id="load-link">Load link</button></form>
+<div id="pdf-viewer" hidden aria-label="PDF document"></div>
 <article><h1 id="title"></h1><div id="body"></div></article>
 </main>
 <footer><button id="from" hidden>Read from selection</button><div role="status" id="status">Opening…</div>

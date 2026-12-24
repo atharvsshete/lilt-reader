@@ -4,15 +4,15 @@ Listen to articles and text PDFs in Firefox with 16 English voices. Speech is ge
 
 ## Description
 
-Select a passage or open a whole article with Alt+Shift+L. Follow the highlighted sentence and approximate word position as you listen. Click to jump, pause when you need to, or adjust the pace from 0.5× to 2.5×.
+Press Alt+Shift+L to listen on the current web page. Select a passage to start there, or use Alt+Shift+R for a focused reading view. Follow the highlighted sentence and approximate word position as you listen. Click to jump, pause when you need to, or adjust the pace from 0.5× to 2.5×.
 
 Preview voices and save favorites. Download the US or UK voice pack on demand, about 78 MB each. No account or desktop companion is required.
 
-Open local text PDFs or grant access for a direct PDF link. Scanned documents need OCR first. Offline reading requires cached voices and locally available content.
+Follow the original page layout in Lilt’s PDF.js viewer, or switch to Focused text with reading backgrounds. Annotate PDFs offline with Highlight, Draw, Add Text, Sticky Notes, Erase, Undo/Redo, Thumbnails & Table of Contents, Zoom, Rotate, Two-page spread, Print, and Save (embedding edits locally in the exported PDF). Open local text PDFs or grant access for a direct PDF link. Scanned documents need OCR first. Offline reading requires cached voices and locally available content.
 
 ## Privacy and permissions
 
-Lilt uses temporary active-tab access when you invoke it. Direct PDF links require optional access to the document host, released after the request. Pack downloads contact Hugging Face and its delivery network. Those services and requested PDF hosts see normal network details including your IP address. Reading text, local files and generated speech stay on your device. Lilt stores voice packs, favorites, voice choice and speed locally. No analytics.
+Lilt uses menus for reading commands and temporary active-tab access when you invoke it. Direct PDF links require optional access to the document host, released after the request. Pack downloads contact Hugging Face and its delivery network. Those services and requested PDF hosts see normal network details including your IP address. Reading text, local files and generated speech stay on your device. Lilt stores voice packs, favorites, voice choice and speed locally. No analytics.
 
 ## Reviewer notes
 

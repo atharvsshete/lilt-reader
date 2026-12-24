@@ -1,10 +1,10 @@
-const {Builder,By}=require("selenium-webdriver");
+const {Builder,By,Key}=require("selenium-webdriver");
 const firefox=require("selenium-webdriver/firefox");
 const path=require("node:path"), fs=require("node:fs"), http=require("node:http"), assert=require("node:assert/strict");
 const server=http.createServer((req,res)=>{
   if(req.url==="/test.pdf"){res.setHeader("Content-Type","application/pdf");return res.end(fs.readFileSync(".test/test.pdf"))}
   res.setHeader("Content-Type","text/html");
-  res.end('<title>A winter walk</title><nav>Ignore this menu</nav><article><h1>A winter walk</h1><p>Start here. The winter morning was unusually warm and the birds were busy singing in the garden. We decided to follow the winding road up to the old stone bridge.</p><p>We stopped to rest by the river and watched the boats passing under the trees.</p></article>');
+  res.end(fs.readFileSync("tests/article.html"));
 });
 (async()=>{
   server.listen(0,"127.0.0.1");
@@ -13,10 +13,11 @@ const server=http.createServer((req,res)=>{
   const driver=await new Builder().forBrowser("firefox").setFirefoxOptions(options).setFirefoxService(service).build();
   const el=id=>driver.findElement(By.id(id));
   const js=(s,...args)=>driver.executeScript(s,...args);
-  const wait=s=>driver.wait(()=>js("return "+s),150000,s,250);
+  const wait=(s,ms=60000)=>driver.wait(()=>js("return Boolean("+s+")"),ms,s,250);
   const shot=async name=>{
     fs.mkdirSync("review",{recursive:true});
-    assert(await js("return document.documentElement.scrollWidth<=innerWidth"));
+    const overflow=await js("return [document.documentElement.scrollWidth, innerWidth]");
+    assert(overflow[0]<=overflow[1],`Horizontal overflow on ${name}: ${overflow[0]} > ${overflow[1]}`);
     fs.writeFileSync("review/"+name+".png",await driver.takeScreenshot(),"base64");
   };
   try{
@@ -27,21 +28,21 @@ const server=http.createServer((req,res)=>{
     await driver.setContext("chrome");
     await js('gBrowser.selectedTab=gBrowser.tabs.find(t=>t.linkedBrowser.currentURI.spec.startsWith("http://127.0.0.1:"))');
     await driver.setContext("content");
-    await js('const n=document.querySelector("p").firstChild;getSelection().setBaseAndExtent(n,12,n,30)');
+    await js('const n=document.querySelector("p").firstChild;getSelection().setBaseAndExtent(n,12,n,n.length)');
 
+    // 1. Focused reader (Alt+Shift+R)
     await driver.setContext("chrome");
-    await driver.sleep(1500);
-    await js('(document.getElementById("lilt_reader_local-BAP") || document.querySelector("keyset[id*=lilt] key")).doCommand()');
-    await driver.sleep(1000);
+    await wait(`document.querySelector('keyset[id*=lilt] key[key="R"]')`);
+    await js(`document.querySelector('keyset[id*=lilt] key[key="R"]').doCommand()`);
     await driver.setContext("content");
-    await driver.wait(async()=>(await driver.getAllWindowHandles()).length>before.length,5000);
+    await driver.wait(async()=>(await driver.getAllWindowHandles()).length>before.length,15000);
     await driver.switchTo().window((await driver.getAllWindowHandles()).find(id=>!before.includes(id)));
     await wait('document.querySelector(".active")');
     console.log(await el("body").getText());
     assert.match(await driver.findElement(By.css(".active")).getText(),/^The winter/);
     assert.doesNotMatch(await el("body").getText(),/Ignore this/);
     await wait('!document.getElementById("download").hidden'); await el("download").click();
-    await wait('document.querySelector("#status").textContent.includes("Reading")');
+    await wait('document.querySelector("#status").textContent.includes("Reading")',150000);
     await wait('CSS.highlights.get("lilt-word")?.size && document.querySelector("audio").currentTime>0.15');
     console.log("Article playing",await el("status").getText());
     await el("play").click();
@@ -96,20 +97,173 @@ const server=http.createServer((req,res)=>{
     await el("prev").click();
     await js('voice.value="5"; voice.dispatchEvent(new Event("change"))');
     await wait('document.querySelector("#status").textContent.includes("Reading")');
+
+    // 2. Original Visual PDF.js mode + Edge PDF Editor tools
+    await driver.manage().window().setRect({width:1280,height:900});
     await el("file").sendKeys(path.resolve(".test/test.pdf"));
-    await wait('document.querySelector(".active")?.textContent.includes("sample") && statusText()'.replace('statusText()','document.querySelector("#status").textContent.includes("Reading")'));
-    console.log("PDF playing",await el("body").getText());
-    await js('const n=document.querySelector(".active").firstChild; getSelection().setBaseAndExtent(n,9,n,17)');
+    await wait('document.documentElement.dataset.view==="pdf" && document.querySelector(".pdf-page[data-page=\\"1\\"][data-rendered=\\"true\\"] canvas") && document.querySelector("#status").textContent.includes("Reading")');
+    await wait('document.querySelector(".pdf-mark-sentence") && document.querySelector(".pdf-mark-word")');
+    console.log("Original visual PDF playing with in-place canvas and highlights");
+
+    // Selection in visual PDF textLayer -> Read from selection
+    await el("play").click();
+    await js(`
+      const spans=[...document.querySelectorAll('.pdf-page[data-page="1"] .textLayer span[data-item-index]')];
+      const s=spans.find(el=>el.textContent.includes("document")) || spans[0];
+      const n=s.firstChild;
+      const idx=Math.max(0,n.textContent.indexOf("document"));
+      getSelection().setBaseAndExtent(n,idx,n,Math.min(n.length,idx+8));
+      document.dispatchEvent(new Event("selectionchange"));
+    `);
     await wait('!document.getElementById("from").hidden');
     await el("from").click();
-    await wait('document.querySelector(".active")?.textContent.startsWith("document")');
+    await wait('document.querySelector("#status").textContent.includes("Reading")');
+    console.log("Visual PDF Read from selection passed");
+
+    // Next/Prev across pages 1 -> 2 -> 1 -> 2
     await el("next").click();
-    await wait('document.querySelector(".active")?.textContent.includes("second page") && document.querySelector("#status").textContent.includes("Reading")');
+    await el("next").click();
+    await wait('document.getElementById("pdf-page-input").value==="2" && document.querySelector("#status").textContent.includes("Reading")');
     await el("prev").click();
-    assert.match(await driver.findElement(By.css(".active")).getText(),/Another/);
+    await wait('document.getElementById("pdf-page-input").value==="1"');
     await el("next").click();
-    assert.match(await driver.findElement(By.css(".active")).getText(),/second page/);
-    console.log("Automatic page transition and navigation passed");
+    await wait('document.getElementById("pdf-page-input").value==="2"');
+    console.log("Visual PDF multi-page navigation passed");
+
+    // Toggle Focused text view and back to Original pages
+    await el("play").click(); // pause before toggling view so sentence doesn't advance past end
+    await el("view-mode").click();
+    await wait('document.documentElement.dataset.view==="article" && /second page|reached the end/.test(document.querySelector("#body .active")?.textContent||"")');
+    await el("view-mode").click();
+    await wait('document.documentElement.dataset.view==="pdf"');
+    await el("prev").click();
+    await el("prev").click();
+    await wait('document.getElementById("pdf-page-input").value==="1"');
+    console.log("PDF view-mode toggle passed");
+
+    // Edge PDF Editor tools: Sidebar (Thumbnails + TOC)
+    await el("pdf-sidebar-toggle").click();
+    await wait('document.querySelectorAll(".pdf-thumb").length===2');
+    await driver.findElement(By.css('.pdf-sidebar-tabs button[data-tab="outline"]')).click();
+    await wait('document.querySelector(".pdf-outline").textContent.includes("No table of contents")');
+    await driver.findElement(By.css('.pdf-sidebar-tabs button[data-tab="thumbnails"]')).click();
+    console.log("PDF sidebar thumbnails and TOC verified");
+
+    // Highlight tool (drag region on page 1)
+    await driver.findElement(By.css('button[data-tool="highlight"]')).click();
+    await js(`
+      const layer=document.querySelector('.pdf-page[data-page="1"] .pdf-annotations');
+      const r=layer.getBoundingClientRect();
+      const fire=(type,x,y)=>layer.dispatchEvent(new PointerEvent(type,{bubbles:true,clientX:r.left+x,clientY:r.top+y,pointerId:1,button:0,buttons:type==="pointerup"?0:1}));
+      fire("pointerdown",60,90); fire("pointermove",260,120); fire("pointerup",260,120);
+    `);
+    await wait('document.querySelectorAll(".pdf-user-highlight").length>=1');
+
+    // Draw tool (freehand ink stroke on page 1)
+    await driver.findElement(By.css('button[data-tool="draw"]')).click();
+    await js(`
+      const layer=document.querySelector('.pdf-page[data-page="1"] .pdf-annotations');
+      const r=layer.getBoundingClientRect();
+      const fire=(type,x,y)=>layer.dispatchEvent(new PointerEvent(type,{bubbles:true,clientX:r.left+x,clientY:r.top+y,pointerId:2,button:0,buttons:type==="pointerup"?0:1}));
+      fire("pointerdown",80,220); fire("pointermove",150,250); fire("pointermove",240,210); fire("pointerup",240,210);
+    `);
+    await wait('document.querySelectorAll(".pdf-ink-svg path").length>=1');
+
+    // Add Text tool
+    await driver.findElement(By.css('button[data-tool="text"]')).click();
+    await js(`
+      const layer=document.querySelector('.pdf-page[data-page="1"] .pdf-annotations');
+      const r=layer.getBoundingClientRect();
+      layer.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,clientX:r.left+90,clientY:r.top+155,pointerId:3,button:0,buttons:1}));
+      layer.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,clientX:r.left+90,clientY:r.top+155,pointerId:3,button:0,buttons:0}));
+    `);
+    await wait('document.querySelector(".pdf-textbox textarea")');
+    await js(`
+      const ta=document.querySelector(".pdf-textbox textarea");
+      ta.focus();
+      ta.value="Edge PDF Note";
+      ta.dispatchEvent(new Event("input",{bubbles:true}));
+      ta.blur();
+    `);
+
+    // Comment / Sticky note tool
+    await driver.findElement(By.css('button[data-tool="comment"]')).click();
+    await js(`
+      const layer=document.querySelector('.pdf-page[data-page="1"] .pdf-annotations');
+      const r=layer.getBoundingClientRect();
+      layer.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,clientX:r.left+300,clientY:r.top+160,pointerId:4,button:0,buttons:1}));
+      layer.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,clientX:r.left+300,clientY:r.top+160,pointerId:4,button:0,buttons:0}));
+    `);
+    await wait('document.querySelector(".pdf-comment-popover textarea")');
+    await js(`
+      const ta=document.querySelector(".pdf-comment-popover textarea");
+      ta.focus();
+      ta.value="Check citation";
+      ta.dispatchEvent(new Event("input",{bubbles:true}));
+      ta.blur();
+    `);
+
+    // Undo / Redo
+    const commentsBefore=await js('return document.querySelectorAll(".pdf-comment-pin").length');
+    assert.equal(commentsBefore,1);
+    await el("pdf-undo").click();
+    await wait('document.querySelectorAll(".pdf-comment-pin").length===0');
+    await el("pdf-redo").click();
+    await wait('document.querySelectorAll(".pdf-comment-pin").length===1');
+    console.log("PDF highlight, draw, text, comment, undo/redo passed");
+
+    // Erase highlight then Undo to restore
+    await driver.findElement(By.css('button[data-tool="erase"]')).click();
+    await js(`
+      const pageEl=document.querySelector('.pdf-page[data-page="1"]');
+      const hl=document.querySelector(".pdf-user-highlight");
+      const r=hl.getBoundingClientRect();
+      const cx=r.left+r.width/2, cy=r.top+r.height/2;
+      pageEl.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,clientX:cx,clientY:cy,pointerId:5,button:0,buttons:1}));
+      pageEl.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,clientX:cx,clientY:cy,pointerId:5,button:0,buttons:0}));
+    `);
+    await wait('document.querySelectorAll(".pdf-user-highlight").length===0');
+    await el("pdf-undo").click();
+    await wait('document.querySelectorAll(".pdf-user-highlight").length===1');
+    console.log("PDF erase and undo passed");
+
+    // Switch back to Select & capture screenshot of annotated PDF + sidebar
+    await driver.findElement(By.css('button[data-tool="select"]')).click();
+    await shot("pdf-editor");
+
+    // Rotate 90°, Spread toggle, Page jump
+    await el("pdf-rotate").click();
+    await wait('document.querySelector(".pdf-page[data-page=\\"1\\"][data-rendered=\\"true\\"]")');
+    await el("pdf-spread").click();
+    assert.equal(await js('return document.getElementById("pdf-pages").dataset.layout'),"spread");
+    await el("pdf-spread").click();
+    await js('const inp=document.getElementById("pdf-page-input"); inp.value="2"; inp.dispatchEvent(new Event("change"));');
+    await driver.sleep(200);
+
+    // Export annotated PDF via pdf-lib inside Firefox and verify valid PDF bytes
+    await driver.manage().setTimeouts({script:150000});
+    const exported=await driver.executeAsyncScript(`
+      const done=arguments[0];
+      window.__liltPdf.exportAnnotatedPdf().then(bytes=>{
+        let bin="";
+        for(let i=0;i<bytes.length;i++) bin+=String.fromCharCode(bytes[i]);
+        done({len:bytes.length,header:bin.slice(0,5),b64:btoa(bin)});
+      }).catch(e=>done({error:String(e)}));
+    `);
+    assert(!exported.error,`Export error: ${exported.error}`);
+    assert.equal(exported.header,"%PDF-");
+    assert(exported.len>3500,`Exported PDF too small: ${exported.len}`);
+    fs.writeFileSync(".test/exported-annotated.pdf",Buffer.from(exported.b64,"base64"));
+    const {PDFDocument}=require("pdf-lib");
+    const savedDoc=await PDFDocument.load(fs.readFileSync(".test/exported-annotated.pdf"));
+    assert.equal(savedDoc.getPageCount(),2);
+    assert.equal(savedDoc.getPage(0).getRotation().angle,90);
+    console.log("Edge PDF editor tools + offline pdf-lib export verified:",exported.len,"bytes");
+
+    // Close sidebar for mobile/OCR tests
+    await el("pdf-sidebar-toggle").click();
+
+    // 3. Scanned & Blank PDF OCR detection
     await el("file").sendKeys(path.resolve(".test/scan.pdf"));
     await wait('document.querySelector("#status").textContent.includes("OCR")');
     await driver.manage().window().setRect({width:460,height:850});
@@ -117,6 +271,8 @@ const server=http.createServer((req,res)=>{
     await el("file").sendKeys(path.resolve(".test/blank.pdf"));
     await wait('document.querySelector("#status").textContent.includes("OCR")');
     console.log("Blank PDF detected");
+
+    // 4. HTTP PDF with optional host permission
     await el("url").sendKeys(base+"/test.pdf");
     await driver.findElement(By.css("form button")).click();
 
@@ -125,8 +281,9 @@ const server=http.createServer((req,res)=>{
     await driver.sleep(1200);
     await js('document.querySelector("#addon-webext-permissions-notification").button.click()');
     await driver.setContext("content");
-    await wait('document.querySelector(".active")?.textContent.includes("sample") && document.querySelector("#status").textContent.includes("Reading")');
+    await wait('document.documentElement.dataset.view==="pdf" && document.querySelector("#status").textContent.includes("Reading")');
     console.log("HTTP PDF playing");
+    await el("play").click(); // pause before taking mobile screenshots so playback doesn't finish page 2 early
     assert.equal(await background(),sage);
     await shot("mobile");
     await el("appearance").click();
@@ -134,15 +291,19 @@ const server=http.createServer((req,res)=>{
     const sepia=await background();
     await shot("mobile-themes");
     await el("appearance").click();
-    await el("next").click();
-    await el("next").click();
-    await wait('document.querySelector(".active")?.textContent.includes("second page") && document.querySelector("#status").textContent.includes("Reading")');
+    while(await js('return document.getElementById("pdf-page-input").value!=="2"') && !(await js('return document.getElementById("next").disabled'))){
+      await el("next").click();
+      await driver.sleep(150);
+    }
+    await el("play").click();
+    await wait('document.getElementById("pdf-page-input").value==="2" && document.querySelector("#status").textContent.includes("Reading")');
     console.log("HTTP page two playing");
     await el("play").click();
+
+    // 5. Offline mode: reload theme persistence + offline PDF + live website in-page playback!
     await driver.setContext("chrome");
     await js("Services.io.offline=true");
     await driver.setContext("content");
-    await driver.manage().setTimeouts({script:150000});
     const measure=async(pack,download)=>driver.executeAsyncScript(`
       const [pack,download,done]=arguments;
       const worker=new Worker("speech.js");
@@ -164,6 +325,30 @@ const server=http.createServer((req,res)=>{
     await wait('document.querySelector("audio")?.currentTime>0.1');
     await el("play").click();
     console.log("Offline PDF replay after reader reload");
+
+    // Live website in-page playback (Alt+Shift+L) while OFFLINE
+    const readerHandle=await driver.getWindowHandle();
+    await driver.switchTo().window(before[0]);
+    await driver.manage().window().setRect({width:1200,height:900});
+    const handlesBeforeLive=(await driver.getAllWindowHandles()).length;
+    const action=async()=>{
+      await driver.setContext("chrome");
+      await js(`document.querySelector('keyset[id*=lilt] key[key="L"]').doCommand()`);
+      await driver.setContext("content");
+    };
+    await js('getSelection().removeAllRanges(); window.originalNode=document.querySelector("em")');
+    await action();
+    await wait('document.getElementById("lilt-dock")');
+    assert.equal((await driver.getAllWindowHandles()).length,handlesBeforeLive,"In-page playback must not open a new tab");
+    await wait('CSS.highlights.get("lilt-sentence")?.size && CSS.highlights.get("lilt-word")?.size');
+    await shot("website");
+    assert(await js('return originalNode===document.querySelector("em") && !navigator.onLine'));
+    await action();
+    await wait('!document.getElementById("lilt-dock") && !CSS.highlights.has("lilt-word") && !CSS.highlights.has("lilt-sentence")');
+    console.log("Offline live DOM playback, shared voice cache, and cleanup passed");
+
+    // 6. Fresh offline US worker, UK download, corrupt cache integrity rejection
+    await driver.switchTo().window(readerHandle);
     const us=await measure(0,false);
     console.log("Fresh offline US worker",us);
     assert(us.online===false && us.rms>100 && us.seconds>1);

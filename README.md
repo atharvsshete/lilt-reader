@@ -8,11 +8,11 @@ Listen to English articles and text PDFs in desktop Firefox 140 or later. Choose
 
 **[Watch or download the 40-second demo with sound](https://github.com/atharvsshete/lilt-reader/raw/refs/heads/main/docs/lilt-firefox.mp4)** · MP4, 720p, 911 KB
 
-The demo shows the initial 2.0 preview. It combines two Firefox recordings and skips loading time.
+The demo shows the earlier 2.0 preview, before in-page playback and the original-layout PDF viewer. It combines two Firefox recordings and skips loading time.
 
 ## Choose a reading background
 
-Open **Aa** in the reader to choose White, Paper, Sepia, Sage, Dusk or Midnight. Choose **System** to follow your device’s light or dark setting. Lilt remembers your choice locally and applies it to both articles and PDFs.
+Open **Aa** in the focused reader to choose White, Paper, Sepia, Sage, Dusk or Midnight. Choose **System** to follow your device’s light or dark setting. Lilt remembers your choice locally and applies it to the reading surface. Website styling and original PDF page colors stay intact.
 
 ![Lilt Reader with the Sage background, highlighted text and reading background menu](review/themes.png)
 
@@ -20,14 +20,14 @@ Open **Aa** in the reader to choose White, Paper, Sepia, Sage, Dusk or Midnight.
 
 If you cloned this repository, follow the [build instructions](#development-and-review) first. In Firefox, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and select `dist/lilt-reader.zip`. Temporary installations end when Firefox restarts. A signed release is required for normal persistent installation.
 
-1. Open an article and click Lilt or press Alt+Shift+L. Select text first to start at that passage. On protected pages, open a text PDF from the reader instead.
+1. Open an article and click Lilt or press Alt+Shift+L. The bottom dock reads directly on the page. Select text first to start at that passage, or right-click and choose **Listen from here with Lilt**. Use **Alt+Shift+R** or **Open focused reader** for a separate reading view. On protected pages, open a text PDF from the reader instead.
 2. Approve **Download US** for the default voice, or open the voice menu to preview another. Eight aliases share each pack. US LibriTTS-R is 78.6 MB and UK VCTK is 77.0 MB. Star voices for quick access. Names are display aliases.
 3. Click a sentence, select a passage and choose **Read from selection**, or use previous and next. Space toggles playback and arrow keys navigate when focus is outside controls. Speed ranges from 0.5× to 2.5×. Sentence highlighting follows playback. Word timing is estimated from text and elapsed audio.
-4. Use **Open PDF** for a local file. To load a direct HTTP(S) PDF, grant access to its host when prompted. Redirects and authenticated documents may require a local copy. Image-only pages need OCR. Multi-column documents may read out of order.
+4. On a PDF tab, invoke Lilt to open its original-layout PDF.js viewer in the same tab (Firefox protects its built-in viewer from extension scripts). You can read aloud directly over original pages with in-place highlights, or switch to **Focused text** with themes. The PDF toolbar also includes **Thumbnails & Table of Contents**, **Zoom** (`-`/`+`/Fit Width/Fit Page/`Ctrl+Wheel`), **Rotate 90°**, **Two-page spread**, **Page jump**, **Highlight**, **Draw** (ink colors & thickness), **Add Text**, **Comments / Sticky Notes**, **Erase**, **Undo / Redo**, **Print**, and offline **Save** (embedding annotations and rotations locally via `pdf-lib`). Use **Open PDF** for a local file, or grant one-time host access for a direct HTTP(S) PDF. Redirects and authenticated documents may require a local copy. Image-only pages need OCR. Multi-column documents may read out of order.
 
 ## Privacy and offline use
 
-The toolbar action uses activeTab on demand. Lilt extracts readable text locally and passes it to a reader tab. Unclaimed documents expire from background memory after one minute. Lilt does not upload text, selections, audio or local PDFs. No telemetry or remote scripts. Firefox may retain reader titles in history.
+The toolbar action uses activeTab on demand. The menus permission provides reading commands. Lilt reads the current page locally. Only focused mode extracts an article into a separate reader tab. Unclaimed documents expire from background memory after one minute. Lilt does not upload text, selections, audio or local PDFs. No telemetry or remote scripts. Firefox may retain reader titles in history.
 
 Choosing a pack contacts Hugging Face and its delivery network. A direct PDF request contacts the specified host and includes its URL. These requests omit credentials and referrers. Servers receive standard network information including the IP address. HTTP(S) permissions are optional and used for direct PDF links. Lilt requests one host and removes that grant after fetching.
 

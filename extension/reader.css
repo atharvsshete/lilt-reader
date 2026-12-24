@@ -11,6 +11,8 @@
   --accent: light-dark(#115f4a,#a6e3cf);
   --mark: light-dark(#ffe59c,#73541b);
   --word: light-dark(#064735,#ffdfa1);
+  --word-bg: var(--word);
+  --word-fg: light-dark(white,#151721);
   --muted: color-mix(in srgb,var(--ink) 74%,var(--paper-color));
   --panel: color-mix(in srgb,var(--paper-color),white 6%);
   --line: color-mix(in srgb,var(--ink) 15%,transparent);
@@ -32,17 +34,24 @@
 :root[data-theme=sepia] {--ink:#3f301f;--accent:#77421f;--mark:#ffd891;--word:#683715}
 :root[data-theme=sage] {--mark:#bce1bd}
 :root[data-theme=dusk] {--ink:#f2efff;--accent:#d0c9ff;--mark:#534573;--word:#e3ddff}
+:root[data-view=pdf] {--word-bg:transparent;--word-fg:transparent}
 * {box-sizing:border-box}
 body {margin:0}
 ::selection {color:var(--paper-color);background:var(--accent)}
-header, strong, section, form:not([hidden]), button:not([hidden]), .file, .row {
+header, strong, footer section, form:not([hidden]), button:not([hidden]), .file, .row {
   display:flex;align-items:center;gap:8px
 }
 header {
-  position:sticky;top:0;z-index:1;padding:10px 3vw;
-  background:var(--paper-color)
+  position:sticky;top:0;z-index:10;padding:10px 3vw;
+  background:var(--paper-color);
+  border-bottom:1px solid transparent
+}
+:root[data-view=pdf] header {
+  border-bottom-color:var(--line)
 }
 strong {margin-right:auto;font:700 23px Georgia,serif;letter-spacing:-1px}
+#back {padding:8px 10px;gap:5px;white-space:nowrap}
+#view-mode {padding:8px 11px;gap:6px;white-space:nowrap}
 button,select,.file,input {
   font:500 14px system-ui;color:inherit;border:0;background:transparent;
   padding:9px 12px;min-height:40px;border-radius:12px;cursor:pointer
@@ -50,7 +59,7 @@ button,select,.file,input {
 button:not([hidden]), .file {justify-content:center}
 button:hover,select:hover,.file:hover,#appearance:has(+ :popover-open) {background:var(--tint)}
 :focus-visible,.file:focus-within {outline:2px solid var(--accent);outline-offset:-2px}
-.file {position:relative}
+.file {position:relative;white-space:nowrap}
 .file input {position:absolute;inset:0;opacity:0;width:100%}
 svg {width:19px;height:19px;display:block;flex:none}
 i {display:flex}
@@ -74,19 +83,21 @@ legend {font:600 14px system-ui;margin:0 0 8px 6px}
 #themes label:has(:focus-visible) {outline:2px solid var(--accent)}
 #themes input:focus-visible {outline:none}
 main {max-width:800px;margin:7vh auto 0;padding:0 clamp(20px,5vw,60px) max(200px,40vh)}
+:root[data-view=pdf] main {max-width:min(1240px,100%);margin-top:10px;padding:0 clamp(8px,2vw,24px) max(200px,36vh)}
 h1 {font:normal clamp(33px,4vw,48px)/1.15 Georgia,serif;letter-spacing:-.035em;margin:0 0 .75em;overflow-wrap:anywhere}
+article[hidden] {display:none}
 article p {font:clamp(19px,1.85vw,22px)/1.75 Georgia,serif;overflow-wrap:anywhere}
 article span {cursor:pointer;border-radius:3px;scroll-margin:25vh}
 article span:hover {background:var(--tint)}
 article span.active {background:var(--mark);color:light-dark(var(--ink),white);box-decoration-break:clone;padding-block:2px}
-::highlight(lilt-word) {background:var(--word);color:light-dark(white,#151721)}
+::highlight(lilt-word) {background:var(--word-bg);color:var(--word-fg)}
 footer {
   position:fixed;bottom:clamp(12px,4vh,40px);left:50%;transform:translateX(-50%);
-  width:max-content;max-width:94vw;overflow:hidden
+  width:max-content;max-width:94vw;overflow:hidden;z-index:20
 }
 #status {color:var(--muted);font-size:12px;text-align:center;font-variant-numeric:tabular-nums;max-width:460px;margin:auto;padding:9px 14px 0;overflow-wrap:anywhere}
-section {padding:5px 12px 10px;justify-content:center;gap:3px}
-section button {width:40px;padding:0}
+footer section {padding:5px 12px 10px;justify-content:center;gap:3px}
+footer section button {width:40px;padding:0}
 #play,.primary,#download,#feedback button,#from {background:var(--accent);color:var(--paper-color)}
 #play {width:44px;height:44px;border-radius:50%}
 #play:hover,.primary:hover,#download:hover,#from:hover {filter:brightness(.92)}
@@ -113,10 +124,14 @@ dialog button {padding:10px}
 .pick small {font-size:12px;font-weight:400}
 .chosen,#saved[aria-pressed=true] {background:var(--tint);border-radius:12px;color:var(--accent)}
 [aria-pressed=true] svg {fill:var(--accent);color:var(--accent)}
-form:not([hidden]) {justify-content:center;max-width:440px;margin:auto;text-align:center;flex-wrap:wrap}
+form:not([hidden]) {justify-content:center;max-width:460px;margin:auto;text-align:center;flex-wrap:wrap}
 form h1,form p,form small {width:100%;margin:0}
 form h1 {font-size:38px}
 form p {font-size:16px}
+form[data-online=true] #pick-local {order:4;margin-top:8px;padding:10px 18px}
+form[data-online=true] #form-or {order:3}
+form[data-online=true] #url {order:1;margin-top:16px}
+form[data-online=true] #load-link {order:2;margin-top:16px}
 .sheet {color:var(--accent);margin-bottom:12px}
 .sheet svg {width:40px;height:40px;stroke-width:1.3}
 .primary {padding:12px 25px;margin-top:16px}
@@ -124,10 +139,15 @@ form small {margin:12px 0}
 input[type=url] {min-width:140px;height:44px;border:1px solid var(--line)}
 body:has(form:not([hidden])) footer {position:static;transform:none;margin:24px auto;box-shadow:none;background:none;border:0}
 body:has(form:not([hidden])) main {padding-bottom:0}
-body:has(form:not([hidden])) :is(section,progress,article) {display:none}
+body:has(form:not([hidden])) :is(footer section,progress,article,#pdf-viewer) {display:none}
+@media(max-width:560px) {
+  header {gap:4px;padding:8px 2.5vw}
+  #back span, #view-mode span, header .file span {display:none}
+  #back, #view-mode, header .file {padding:8px}
+}
 @media(max-width:420px) {
-  section {gap:0;padding-inline:5px;flex-wrap:wrap}
-  section button {width:36px}
+  footer section {gap:0;padding-inline:5px;flex-wrap:wrap}
+  footer section button {width:36px}
   #browse {margin:0;padding:0 6px;gap:4px}
   #speed {padding-inline:4px}
   dialog {padding:14px}
