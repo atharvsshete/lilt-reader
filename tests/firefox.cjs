@@ -181,7 +181,7 @@ const server=http.createServer((req,res)=>{
     await js(`
       const ta=document.querySelector(".pdf-textbox textarea");
       ta.focus();
-      ta.value="Edge PDF Note";
+      ta.value="Café — Αθήνα";
       ta.dispatchEvent(new Event("input",{bubbles:true}));
       ta.blur();
     `);
@@ -198,7 +198,7 @@ const server=http.createServer((req,res)=>{
     await js(`
       const ta=document.querySelector(".pdf-comment-popover textarea");
       ta.focus();
-      ta.value="Check citation";
+      ta.value="Check citation (नमस्ते)";
       ta.dispatchEvent(new Event("input",{bubbles:true}));
       ta.blur();
     `);
@@ -242,13 +242,22 @@ const server=http.createServer((req,res)=>{
 
     // Export annotated PDF via pdf-lib inside Firefox and verify valid PDF bytes
     await driver.manage().setTimeouts({script:150000});
+    const dirty=()=>js('return !window.dispatchEvent(new Event("beforeunload",{cancelable:true}))');
+    assert(await dirty(),"unsaved changes must warn");
     const exported=await driver.executeAsyncScript(`
       const done=arguments[0];
-      window.__liltPdf.exportAnnotatedPdf().then(bytes=>{
+      document.addEventListener("click",function intercept(e){
+        if(!e.target.matches("a[download]")) return;
+        document.removeEventListener("click",intercept,true);
+        e.preventDefault();
+        fetch(e.target.href).then(r=>r.arrayBuffer()).then(buf=>{
+        const bytes=new Uint8Array(buf);
         let bin="";
         for(let i=0;i<bytes.length;i++) bin+=String.fromCharCode(bytes[i]);
         done({len:bytes.length,header:bin.slice(0,5),b64:btoa(bin)});
-      }).catch(e=>done({error:String(e)}));
+        }).catch(e=>done({error:String(e)}));
+      },true);
+      document.getElementById("pdf-save").click();
     `);
     assert(!exported.error,`Export error: ${exported.error}`);
     assert.equal(exported.header,"%PDF-");
@@ -257,6 +266,11 @@ const server=http.createServer((req,res)=>{
     const {PDFDocument}=require("pdf-lib");
     const savedDoc=await PDFDocument.load(fs.readFileSync(".test/exported-annotated.pdf"));
     assert.equal(savedDoc.getPageCount(),2);
+    assert.equal(await dirty(),false);
+    const {PDFName}=require("pdf-lib");
+    const notes=savedDoc.getPage(0).node.Annots().asArray();
+    assert(notes.some(ref=>savedDoc.context.lookup(ref).get(PDFName.of("Contents"))?.decodeText()==="Check citation (नमस्ते)"));
+    console.log("Unsaved edit guard, Unicode annotation and Save verified");
     assert.equal(savedDoc.getPage(0).getRotation().angle,90);
     console.log("Edge PDF editor tools + offline pdf-lib export verified:",exported.len,"bytes");
 

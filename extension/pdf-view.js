@@ -347,6 +347,13 @@ function sanitizeFilename(name) {
 export function createPdfViewer(container, { onPageChange } = {}) {
   let doc = null;
   let originalBytes = null;
+  const snapshot = () => JSON.stringify(editor.getState(getPageRotationsMap()));
+  let savedSnapshot;
+  window.addEventListener("beforeunload", event => {
+    if (!api.hasUnsavedEdits()) return;
+    event.preventDefault();
+    event.returnValue = true;
+  });
   let docTitle = "PDF";
   let pages = [];
   let zoomMode = "fit-width"; // "fit-width" | "fit-page" | "custom"
@@ -718,7 +725,7 @@ export function createPdfViewer(container, { onPageChange } = {}) {
   };
   saveBtn.onclick = () => {
     closeAllPopovers();
-    saveAnnotatedPdf().catch(() => {});
+    saveAnnotatedPdf().catch(error => alert("Could not save this PDF. Your edits are still open. " + error.message));
   };
   printBtn.onclick = () => {
     closeAllPopovers();
@@ -794,6 +801,7 @@ export function createPdfViewer(container, { onPageChange } = {}) {
     meta.el.style.setProperty("--scale-factor", String(scale));
     meta.el.style.width = w + "px";
     meta.el.style.height = h + "px";
+    meta.el.style.setProperty("--print-scale", String(Math.min(696 / w, 912 / h)));
   }
 
   function rescaleAllPages() {
@@ -1139,7 +1147,10 @@ export function createPdfViewer(container, { onPageChange } = {}) {
     if (!originalBytes) return;
     saveBtn.disabled = true;
     try {
+      const snapshotAtStart = snapshot();
+      const token = sessionToken;
       const outBytes = await exportAnnotatedPdf();
+      if (sessionToken !== token) return;
       const blob = new Blob([outBytes], { type: "application/pdf" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -1147,6 +1158,7 @@ export function createPdfViewer(container, { onPageChange } = {}) {
       a.download = sanitizeFilename(docTitle);
       document.body.append(a);
       a.click();
+      savedSnapshot = snapshotAtStart;
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
     } finally {
@@ -1400,6 +1412,7 @@ export function createPdfViewer(container, { onPageChange } = {}) {
     printing = false;
     outlineLoaded = false;
     originalBytes = null;
+    savedSnapshot = undefined;
     spreadBtn.setAttribute("aria-pressed", "false");
     pagesEl.dataset.layout = "single";
     sidebarEl.hidden = true;
@@ -1427,6 +1440,7 @@ export function createPdfViewer(container, { onPageChange } = {}) {
       return editor.tool;
     },
 
+    hasUnsavedEdits: () => Boolean(originalBytes && savedSnapshot && snapshot() !== savedSnapshot),
     exportAnnotatedPdf,
 
     getEditorState() {
@@ -1551,6 +1565,7 @@ export function createPdfViewer(container, { onPageChange } = {}) {
       updateZoomUI(pages[0]?.targetScale || 1);
       updatePageBadge(1);
       buildThumbnails();
+      savedSnapshot = snapshot();
       setupObservers();
 
       return { sentences: allSentences, blocks: allBlocks, numPages: loadedDoc.numPages, blankPages };
@@ -1667,14 +1682,6 @@ export function createPdfViewer(container, { onPageChange } = {}) {
 
     destroy
   };
-
-  if (typeof window !== "undefined") {
-    window.__liltPdf = {
-      exportAnnotatedPdf: () => api.exportAnnotatedPdf(),
-      getEditorState: () => api.getEditorState(),
-      getActiveTool: () => api.getActiveTool()
-    };
-  }
 
   return api;
 }

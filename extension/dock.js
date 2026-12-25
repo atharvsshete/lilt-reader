@@ -132,7 +132,7 @@ async function speak(download=false){
       $("download").textContent="Download "+(voice<8?"US · 78":"UK · 77")+" MB from Hugging Face";
       $("download").hidden=false;
     }
-    controls(e.missing?"Download this voice pack once to listen.":e.name==="NotAllowedError"?"Press Play to allow audio.":e.error||e.message);
+    controls(e.missing?"Download once. Speech then works offline on this device.":e.name==="NotAllowedError"?"Press Play to allow audio.":e.error||e.message);
   }
 }
 $("download").onclick=()=>speak(true);

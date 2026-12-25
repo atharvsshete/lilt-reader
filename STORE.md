@@ -12,7 +12,7 @@ Follow the original page layout in Lilt’s PDF.js viewer, or switch to Focused 
 
 ## Privacy and permissions
 
-Lilt uses menus for reading commands and temporary active-tab access when you invoke it. Direct PDF links require optional access to the document host, released after the request. Pack downloads contact Hugging Face and its delivery network. Those services and requested PDF hosts see normal network details including your IP address. Reading text, local files and generated speech stay on your device. Lilt stores voice packs, favorites, voice choice and speed locally. No analytics.
+Lilt uses menus for reading commands and temporary active-tab access when you invoke it. Direct PDF links require optional access to the document host, requested for removal after the request. Redirects may contact additional hosts. Pack downloads contact Hugging Face and its delivery network. Those services and requested PDF hosts see normal network details including your IP address. Reading text, local files and generated speech stay on your device. Lilt stores voice packs, favorites, voice choice and speed locally. No analytics. See the accompanying privacy notice for storage and deletion details.
 
 ## Reviewer notes
 

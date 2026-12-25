@@ -77,17 +77,6 @@ function hexToRgbTuple(hex) {
   return [((num >> 16) & 255) / 255, ((num >> 8) & 255) / 255, (num & 255) / 255];
 }
 
-function sanitizeWinAnsi(text) {
-  return String(text || "")
-    .replace(/[\u2018\u2019]/g, "'")
-    .replace(/[\u201C\u201D]/g, '"')
-    .replace(/\u2013/g, "-")
-    .replace(/\u2014/g, "--")
-    .replace(/\u2026/g, "...")
-    .replace(/\u00A0/g, " ")
-    .replace(/[^\x20-\x7E\xA0-\xFF\r\n]/g, "?");
-}
-
 function visualNormToPdfPoint(u, v, mediaW, mediaH, nativeRotation = 0) {
   const rot = ((nativeRotation % 360) + 360) % 360;
   if (rot === 90) return { x: v * mediaW, y: u * mediaH };
@@ -101,7 +90,7 @@ function visualNormToPdfPoint(u, v, mediaW, mediaH, nativeRotation = 0) {
  * Works in both Firefox extension ESM and Node ESM verification scripts.
  */
 export async function exportAnnotatedPdfBytes(originalBytes, state = {}) {
-  const { PDFDocument, StandardFonts, rgb, degrees, LineCapStyle, PDFName, PDFString, PDFArray } =
+  const { PDFDocument, StandardFonts, rgb, degrees, LineCapStyle, PDFName, PDFString, PDFHexString, PDFArray } =
     await getPdfLibModule();
 
   const srcBytes = originalBytes instanceof Uint8Array ? originalBytes : new Uint8Array(originalBytes);
@@ -181,7 +170,7 @@ export async function exportAnnotatedPdfBytes(originalBytes, state = {}) {
     // 3. Added text boxes
     for (const box of textBoxes) {
       if (box.pageNum !== pageNum) continue;
-      const content = sanitizeWinAnsi(box.text).trimEnd();
+      const content = String(box.text || "").replace(/\t/g,"    ").trimEnd();
       if (!content) continue;
       const [r, g, b] = hexToRgbTuple(box.color);
       const size = Math.max(8, Math.min(72, (box.fontSize || 16) * 0.85));
@@ -195,9 +184,29 @@ export async function exportAnnotatedPdfBytes(originalBytes, state = {}) {
       const downY = -Math.cos(rad);
       const lines = content.split(/\r?\n/);
 
-      lines.forEach((line, idx) => {
-        if (!line) return;
+      for (const [idx, line] of lines.entries()) {
+        if (!line) continue;
         const offset = size * 0.9 + idx * lineHeight;
+        // Preserve scripts outside Helvetica's encoding using Firefox font shaping.
+        if (!Array.from(line).every(c => helvetica.getCharacterSet().includes(c.codePointAt(0)))) {
+          const canvas = document.createElement("canvas");
+          const ctx = canvas.getContext("2d");
+          const font = (size * 3) + "px sans-serif";
+          ctx.font = font;
+          canvas.width = Math.ceil(ctx.measureText(line).width) + 18;
+          canvas.height = Math.ceil(size * 6);
+          if (canvas.width > 16384) throw Error("Split the long text annotation across lines.");
+          ctx.font = font;
+          ctx.fillStyle = box.color;
+          ctx.fillText(line, 9, size * 4);
+          const image = await pdfDoc.embedPng(canvas.toDataURL());
+          page.drawImage(image, {
+            x: origin.x + downX * (offset + size * 2/3) - 3 * Math.cos(rad),
+            y: origin.y + downY * (offset + size * 2/3) - 3 * Math.sin(rad),
+            width: canvas.width / 3, height: canvas.height / 3, rotate: degrees(pdfAngle)
+          });
+          continue;
+        }
         page.drawText(line, {
           x: origin.x + downX * offset,
           y: origin.y + downY * offset,
@@ -206,7 +215,7 @@ export async function exportAnnotatedPdfBytes(originalBytes, state = {}) {
           color: rgb(r, g, b),
           rotate: degrees(pdfAngle)
         });
-      });
+      }
     }
 
     // 4. Sticky note comments (standard PDF /Text annotation + subtle visual marker)
@@ -257,7 +266,7 @@ export async function exportAnnotatedPdfBytes(originalBytes, state = {}) {
           Type: PDFName.of("Annot"),
           Subtype: PDFName.of("Text"),
           Rect: rect,
-          Contents: PDFString.of(sanitizeWinAnsi(comment.text || "Note")),
+          Contents: PDFHexString.fromText(comment.text || "Note"),
           T: PDFString.of("Lilt Reader"),
           Name: PDFName.of("Comment"),
           C: [1, 0.85, 0.34],

@@ -21,3 +21,4 @@ echo "72 600 translate 200 100 scale 2 2 8 [2 0 0 -2 0 2] {<005588ff>} image sho
 bash build.sh
 node tests/firefox.cjs
 node tests/site.cjs
+node tests/print-large.cjs

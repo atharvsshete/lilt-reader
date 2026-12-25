@@ -901,6 +901,7 @@
     gap: 0 !important;
   }
   .pdf-page {
+    zoom: var(--print-scale, 1);
     margin: 0 auto !important;
     box-shadow: none !important;
     outline: none !important;

@@ -119,7 +119,12 @@ function setupBackNavigation(source) {
   }
 }
 
+function discardAllowed() {
+  return !pdfViewer.hasUnsavedEdits() || confirm("Discard unsaved PDF changes? Cancel to save a copy first.");
+}
+
 $("back").onclick = () => {
+  if (!discardAllowed()) return;
   reset();
   pdfViewer.destroy();
   if (history.length > 1) {
@@ -155,7 +160,7 @@ function showForm(mode = "default", info = {}) {
     descEl.textContent =
       "Allow one-time access to " +
       (host || "this site") +
-      " to view and listen to the original PDF pages here. Access is removed right after loading.";
+      " to view and listen to the original PDF pages here. Lilt requests removal after loading. Redirects can contact other hosts.";
     $("url").value = info.url;
     loadBtn.textContent = "Allow & open PDF";
     loadBtn.classList.add("primary");
@@ -248,7 +253,7 @@ function synth(i, speaker = Number($("voice").value), download = false) {
       const task = pending.get(id);
       if (!task) return;
       pending.delete(id);
-      if (missing) task.reject(Error("Download the " + (task.pack ? "UK" : "US") + " pack first."));
+      if (missing) task.reject(Error("Download the " + (task.pack ? "UK" : "US") + " pack once. Speech then works offline."));
       else if (error) task.reject(Error(error));
       else task.resolve(new Blob([wavData], { type: "audio/wav" }));
     };
@@ -653,7 +658,7 @@ async function loadOnlinePDF(url, { requestPermission = true } = {}) {
 
 $("file").onchange = e => {
   const file = e.target.files[0];
-  if (file) loadPDF(() => file.arrayBuffer(), file.name);
+  if (file && discardAllowed()) loadPDF(() => file.arrayBuffer(), file.name);
   e.target.value = "";
 };
 
