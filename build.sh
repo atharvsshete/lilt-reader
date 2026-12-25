@@ -15,6 +15,7 @@ b777cd107a91d2bcc6a1ea46f2c26a662a7407394fe84589198aeaa83dd7a9d6  piper_phonemiz
 SUMS
 )
 cp "$phonemizer"/piper_phonemize.{data,js,wasm} extension/vendor/speech/
+cmp THIRD_PARTY.md extension/credits/THIRD_PARTY.md
 mkdir -p dist
 rm -f dist/lilt-reader.zip
 (cd extension && zip -q -r ../dist/lilt-reader.zip .)

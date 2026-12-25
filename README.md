@@ -61,3 +61,7 @@ Read [the privacy notice](PRIVACY.md) and [reviewer instructions](REVIEW.md). Ru
 The main harness includes a print check. To repeat it separately use `HOME="$PWD/.test/home" GECKODRIVER=/tmp/geckodriver-0.37.1 node tests/print-large.cjs` to check 120-page navigation and Firefox print-to-PDF. Both tests use disposable Firefox profiles.
 
 For an optional live-network check, run `HOME="$PWD/.test/home" GECKODRIVER=/tmp/geckodriver-0.37.1 node tests/public.cjs` after building. It visits public NASA, Wikipedia, arXiv and IRS pages, grants access to the two PDF hosts in an isolated browser, downloads one speech pack and saves local screenshots under .test. Those sites and their content may change independently of Lilt.
+
+### Speech source archive
+
+Run `bash scripts/phonemizer-sources.sh` to assemble `dist/phonemizer-sources.zip` separately. See [source provenance](docs/PHONEMIZER.md) for the verified hashes, inferred revisions and compiler requirements. This archive is for review and source distribution. It is not an installable extension. Run `bash scripts/release.sh` to build all three archives and check their hashes.
