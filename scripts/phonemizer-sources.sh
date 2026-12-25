@@ -121,6 +121,8 @@ mkdir -p \
   "$STAGE/patches"
 
 cp "$ROOT/docs/PHONEMIZER.md" "$STAGE/README.md"
+[[ -f "$ROOT/docs/REBUILD-RESULT.md" ]] && cp "$ROOT/docs/REBUILD-RESULT.md" "$STAGE/REBUILD-RESULT.md"
+[[ -f "$ROOT/scripts/verify-phonemizer.sh" ]] && cp "$ROOT/scripts/verify-phonemizer.sh" "$STAGE/verify-phonemizer.sh"
 cp "$ROOT/LICENSE" "$STAGE/LICENSE-GPL-3.0.txt"
 
 # 1. diffusion-studio/piper-wasm metadata & build instructions (excluding prebuilt build/* binaries)
@@ -239,7 +241,7 @@ cat > "$STAGE/PROVENANCE.json" <<EOF
           "unicode_version": "15.0.0",
           "path": "wide-video-piper-phonemize/src/uni_algo.h",
           "license": "MIT OR Public Domain",
-          "verification": "inferred_with_piper_phonemize"
+          "verification": "verified_bit_for_bit_emscripten_3_1_47"
         }
       ],
       "excluded_files": [
@@ -250,8 +252,8 @@ cat > "$STAGE/PROVENANCE.json" <<EOF
           "reason": "Pre-trained Arabic ONNX model unused in WASM build (tashkeel.cpp and onnxruntime removed in cfff8e52)"
         }
       ],
-      "verification": "inferred_best_match_wasm_rebuild_unverified",
-      "notes": "Upstream README uses unpinned git clone --depth 1. Commit cfff8e52 is the sole commit on branch wide.video, predates 2024-07-05, and matches WASM strings (--input, removed tashkeel/onnxruntime, /wasm/modules/piper-phonemize/src/json.hpp)."
+      "verification": "verified_bit_for_bit_emscripten_3_1_47",
+      "notes": "Verified end-to-end inside disposable debian:11.3 container with Emscripten 3.1.47 (scripts/verify-phonemizer.sh): piper_phonemize.{data,js,wasm} match target_binaries bit-for-bit and pass Node.js en-us/en-gb-x-rp functional equivalence tests."
     },
     {
       "name": "rhasspy/espeak-ng (ExternalProject_Add WASM build revision)",
@@ -261,8 +263,8 @@ cat > "$STAGE/PROVENANCE.json" <<EOF
       "commit_date": "2023-09-13T20:13:13Z",
       "version": "1.52-dev (CMake 1.52.0.1)",
       "declared_license": "GPL-3.0-or-later (COPYING); ucd-tools GPL-3.0-or-later + Unicode data (COPYING.UCD); speechPlayer GPL-3.0-or-later; Windows getopt.c BSD-2-Clause (COPYING.BSD2); unused android/ Apache-2.0 (COPYING.APACHE)",
-      "verification": "pinned_in_upstream_cmake_wasm_rebuild_unverified",
-      "notes": "Pinned directly in wide-video/piper-phonemize/CMakeLists.txt; matches embedded path /wasm/modules/piper-phonemize/build/e/src/espeak_ng_external/src/libespeak-ng/dictionary.c and speechWaveGenerator.cpp workaround."
+      "verification": "verified_bit_for_bit_emscripten_3_1_47",
+      "notes": "Pinned directly in wide-video/piper-phonemize/CMakeLists.txt; rebuilt offline inside debian:11.3 (GLIBC 2.31) via scripts/verify-phonemizer.sh, reproducing both piper_phonemize.wasm and all 494/494 files in piper_phonemize.data bit-for-bit."
     },
     {
       "name": "rhasspy/espeak-ng (host espeak-ng-data build revision diff)",
@@ -271,8 +273,8 @@ cat > "$STAGE/PROVENANCE.json" <<EOF
       "branch": "master",
       "commit": "${ESPEAK_NG_DATA_COMMIT}",
       "commit_date": "2023-11-27T21:00:32Z",
-      "verification": "empirically_checked_486_of_494_exact_494_of_494_same_size",
-      "notes": "Upstream README clones master HEAD (unchanged since 2023-11-27) to compile espeak-ng-data. Zero diff vs 0f65aa30 in C sources, autotools, dictsource/, phsource/, or espeak-ng-data/. Native Linux build matches 494/494 file paths and sizes (486/494 byte-identical; 8 *_dict files differ only in entry ordering at identical byte length)."
+      "verification": "verified_equivalent_zero_data_diff",
+      "notes": "Upstream README clones master HEAD (unchanged since 2023-11-27). Zero diff vs 0f65aa30 in C sources, autotools, dictsource/, phsource/, or espeak-ng-data/. Building 0f65aa30 inside debian:11.3 reproduces 494/494 files in piper_phonemize.data bit-for-bit."
     }
   ],
   "external_not_bundled": [
@@ -283,14 +285,14 @@ cat > "$STAGE/PROVENANCE.json" <<EOF
       "tag_commit": "37b85e9eaee5be090569d018cca77a15cacc11b7",
       "emscripten_releases_hash": "39ade279e75e6d17dd6b7eb9fba2006e61fe966b",
       "license": "MIT / NCSA",
-      "verification": "unverified_not_executed_locally",
-      "notes": "External compiler toolchain documented in upstream README. Upstream applies a one-line sed workaround to cache/sysroot/include/wchar.h (recorded in patches/upstream-build-patches.txt)."
+      "verification": "verified_via_docker_rebuild",
+      "notes": "External compiler toolchain executed inside disposable debian:11.3 container by scripts/verify-phonemizer.sh with the documented one-line sed workaround on cache/sysroot/include/wchar.h."
     },
     {
       "name": "debian:11.3 build container",
       "version": "11.3",
-      "verification": "unverified_not_executed_locally",
-      "notes": "Build OS image documented in upstream README."
+      "verification": "verified_via_docker_rebuild",
+      "notes": "Build OS image (GLIBC 2.31) verified in scripts/verify-phonemizer.sh; strips retired security.debian.org inside container with automatic archive.debian.org fallback."
     },
     {
       "name": "wide-video/piper-wasm",

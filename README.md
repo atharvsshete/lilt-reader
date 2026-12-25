@@ -64,4 +64,4 @@ For an optional live-network check, run `HOME="$PWD/.test/home" GECKODRIVER=/tmp
 
 ### Speech source archive
 
-Run `bash scripts/phonemizer-sources.sh` to assemble `dist/phonemizer-sources.zip` separately. See [source provenance](docs/PHONEMIZER.md) for the verified hashes, inferred revisions and compiler requirements. This archive is for review and source distribution. It is not an installable extension. Run `bash scripts/release.sh` to build all three archives and check their hashes.
+Run `bash scripts/phonemizer-sources.sh` to assemble `dist/phonemizer-sources.zip` separately, and `./scripts/verify-phonemizer.sh` (requires Docker) to verify the bit-for-bit Emscripten `3.1.47` rebuild from source. See [source provenance](docs/PHONEMIZER.md) and [rebuild verification](docs/REBUILD-RESULT.md) for hashes, container toolchain details, and remaining limitations. This archive is for review and source distribution. It is not an installable extension. Run `bash scripts/release.sh` to build all three archives and check their hashes.

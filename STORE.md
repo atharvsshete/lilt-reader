@@ -18,4 +18,4 @@ Lilt uses menus for reading commands and temporary active-tab access when you in
 
 Desktop Firefox 140+. Use a regular window. The extension bundles its JS and WebAssembly. The only voice downloads are fixed SHA-256-checked ONNX models. The add-on contains no native messaging host. See README.md for temporary installation and test steps. Confirm source submission, licenses and Mozilla review requirements before publication.
 
-Supply the separate phonemizer-sources.zip and docs/PHONEMIZER.md alongside the extension review sources. Verify compiler rebuild results before distribution.
+Supply the separate phonemizer-sources.zip, docs/PHONEMIZER.md, docs/REBUILD-RESULT.md, and scripts/verify-phonemizer.sh alongside the extension review sources (bit-for-bit Emscripten 3.1.47 rebuild verified in disposable debian:11.3 Docker).
