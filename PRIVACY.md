@@ -11,4 +11,4 @@ Lilt Reader generates speech on your device. It does not send article text, sele
 
 The toolbar, shortcuts and context menus allow Lilt to read the active page when invoked. The page’s own scripts may observe changes to selections and highlights. The focused reader and PDF viewer use local extension pages. Firefox may retain titles, history and download records. The PDF viewer keeps navigation information, including the original address, in tab session storage.
 
-Voice models are stored in Cache Storage. Preferences, including favorites, speed and theme, are stored locally. Clearing extension data or removing the extension may delete these settings and cached packs. Unsaved edits and generated audio are held in memory. Saved PDF files remain wherever you download them.
+Voice models are stored in Cache Storage. Preferences, including voice choice, favorites, speed and theme, are stored locally. Clearing extension data or removing the extension may delete these settings and cached packs. Unsaved edits and generated audio are held in memory. Saved PDF files remain wherever you download them.
