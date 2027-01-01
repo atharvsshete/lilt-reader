@@ -11,6 +11,7 @@ import {
   TEXT_SIZES
 } from "./pdf-editor.js";
 
+const SVG_NS = "http://www.w3.org/2000/svg";
 const MAX_RENDERED_PAGES = 8;
 const MAX_CANVAS_PIXELS = 12_000_000;
 const MIN_ZOOM = 0.4;
@@ -49,12 +50,34 @@ function pdfIcon(key) {
     save: "M5 4h11l3 3v13H5ZM8 4v5h7V4M8 20v-6h8v6",
     print: "M6 9V4h12v5M6 15H4v-5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5h-2M6 13h12v7H6Z"
   };
-  return (
-    '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-    'stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="' +
-    (paths[key] || "") +
-    '"/></svg>'
-  );
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.8");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("stroke-linecap", "round");
+  const path = document.createElementNS(SVG_NS, "path");
+  path.setAttribute("d", paths[key] || "");
+  svg.append(path);
+  return svg;
+}
+
+// Build an element tree without innerHTML so the markup stays out of the
+// extension's HTML-parsing surface.
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(attrs)) {
+    if (value === false || value == null) continue;
+    if (name === "class") node.className = value;
+    else node.setAttribute(name, value === true ? "" : String(value));
+  }
+  for (const child of children) {
+    if (child == null || child === false) continue;
+    node.append(child);
+  }
+  return node;
 }
 
 function itemFontSize(item) {
@@ -379,65 +402,66 @@ export function createPdfViewer(container, { onPageChange } = {}) {
   bar.className = "pdf-bar";
   bar.setAttribute("role", "toolbar");
   bar.setAttribute("aria-label", "PDF tools");
-  bar.innerHTML =
-    '<div class="pdf-bar-group">' +
-      '<button type="button" id="pdf-sidebar-toggle" aria-expanded="false" aria-label="Thumbnails and contents" title="Thumbnails & Contents">' + pdfIcon("sidebar") + "</button>" +
-      '<div class="pdf-page-jump">' +
-        '<input id="pdf-page-input" type="number" min="1" value="1" aria-label="Page number" title="Jump to page">' +
-        '<span class="pdf-page-total">/ 1</span>' +
-      "</div>" +
-    "</div>" +
-    '<span class="pdf-sep" aria-hidden="true"></span>' +
-    '<div class="pdf-bar-group pdf-zoom" role="group" aria-label="Zoom and view">' +
-      '<button type="button" data-zoom="out" aria-label="Zoom out" title="Zoom out">' + pdfIcon("minus") + "</button>" +
-      '<span id="pdf-zoom-readout" class="pdf-zoom-readout" aria-live="polite">100%</span>' +
-      '<button type="button" data-zoom="in" aria-label="Zoom in" title="Zoom in">' + pdfIcon("plus") + "</button>" +
-      '<button type="button" data-zoom="fit-width" aria-label="Fit width" title="Fit page width" aria-pressed="true">Width</button>' +
-      '<button type="button" data-zoom="fit-page" aria-label="Fit page" title="Fit whole page" aria-pressed="false">Page</button>' +
-      '<button type="button" id="pdf-rotate" aria-label="Rotate 90 degrees clockwise" title="Rotate 90° clockwise">' + pdfIcon("rotate") + "</button>" +
-      '<button type="button" id="pdf-spread" aria-pressed="false" aria-label="Two-page view" title="Two-page spread">' + pdfIcon("spread") + "</button>" +
-    "</div>" +
-    '<span class="pdf-sep" aria-hidden="true"></span>' +
-    '<div class="pdf-bar-group pdf-tools" role="group" aria-label="Annotation tools">' +
-      '<button type="button" data-tool="select" aria-pressed="true" aria-label="Select and read" title="Select & Read">' + pdfIcon("select") + "</button>" +
-      '<div class="pdf-tool-wrap">' +
-        '<button type="button" data-tool="highlight" aria-pressed="false" aria-label="Highlight" title="Highlight text or region">' + pdfIcon("highlight") + '<i class="pdf-swatch-dot" data-dot="highlight"></i></button>' +
-        '<div class="pdf-popover" data-popover="highlight" hidden role="dialog" aria-label="Highlight color">' +
-          '<div class="pdf-pop-label">Highlight color</div>' +
-          '<div class="pdf-swatches" data-swatches="highlight"></div>' +
-        "</div>" +
-      "</div>" +
-      '<div class="pdf-tool-wrap">' +
-        '<button type="button" data-tool="draw" aria-pressed="false" aria-label="Draw" title="Freehand draw">' + pdfIcon("draw") + '<i class="pdf-swatch-dot" data-dot="draw"></i></button>' +
-        '<div class="pdf-popover" data-popover="draw" hidden role="dialog" aria-label="Pen options">' +
-          '<div class="pdf-pop-label">Ink color</div>' +
-          '<div class="pdf-swatches" data-swatches="draw"></div>' +
-          '<div class="pdf-pop-label">Thickness</div>' +
-          '<div class="pdf-thickness-row">' +
-            '<div class="pdf-width-presets" data-widths="draw"></div>' +
-            '<input type="range" id="pdf-ink-width" min="1" max="16" value="4" aria-label="Stroke thickness">' +
-          "</div>" +
-        "</div>" +
-      "</div>" +
-      '<div class="pdf-tool-wrap">' +
-        '<button type="button" data-tool="text" aria-pressed="false" aria-label="Add text" title="Add text box">' + pdfIcon("text") + '<i class="pdf-swatch-dot" data-dot="text"></i></button>' +
-        '<div class="pdf-popover" data-popover="text" hidden role="dialog" aria-label="Text options">' +
-          '<div class="pdf-pop-label">Text color</div>' +
-          '<div class="pdf-swatches" data-swatches="text"></div>' +
-          '<div class="pdf-pop-label">Font size</div>' +
-          '<div class="pdf-size-presets" data-sizes="text"></div>' +
-        "</div>" +
-      "</div>" +
-      '<button type="button" data-tool="comment" aria-pressed="false" aria-label="Add comment" title="Add sticky note comment">' + pdfIcon("comment") + "</button>" +
-      '<button type="button" data-tool="erase" aria-pressed="false" aria-label="Erase" title="Erase annotations">' + pdfIcon("erase") + "</button>" +
-    "</div>" +
-    '<span class="pdf-sep" aria-hidden="true"></span>' +
-    '<div class="pdf-bar-group pdf-actions">' +
-      '<button type="button" id="pdf-undo" disabled aria-label="Undo" title="Undo (Ctrl+Z)">' + pdfIcon("undo") + "</button>" +
-      '<button type="button" id="pdf-redo" disabled aria-label="Redo" title="Redo (Ctrl+Y)">' + pdfIcon("redo") + "</button>" +
-      '<button type="button" id="pdf-save" aria-label="Save PDF" title="Save annotated PDF">' + pdfIcon("save") + "</button>" +
-      '<button type="button" id="pdf-print" aria-label="Print PDF" title="Print PDF">' + pdfIcon("print") + "</button>" +
-    "</div>";
+  bar.append(
+    el("div", { class: "pdf-bar-group" },
+      el("button", { type: "button", id: "pdf-sidebar-toggle", "aria-expanded": "false", "aria-label": "Thumbnails and contents", title: "Thumbnails & Contents" }, pdfIcon("sidebar")),
+      el("div", { class: "pdf-page-jump" },
+        el("input", { id: "pdf-page-input", type: "number", min: "1", value: "1", "aria-label": "Page number", title: "Jump to page" }),
+        el("span", { class: "pdf-page-total" }, "/ 1")
+      )
+    ),
+    el("span", { class: "pdf-sep", "aria-hidden": "true" }),
+    el("div", { class: "pdf-bar-group pdf-zoom", role: "group", "aria-label": "Zoom and view" },
+      el("button", { type: "button", "data-zoom": "out", "aria-label": "Zoom out", title: "Zoom out" }, pdfIcon("minus")),
+      el("span", { id: "pdf-zoom-readout", class: "pdf-zoom-readout", "aria-live": "polite" }, "100%"),
+      el("button", { type: "button", "data-zoom": "in", "aria-label": "Zoom in", title: "Zoom in" }, pdfIcon("plus")),
+      el("button", { type: "button", "data-zoom": "fit-width", "aria-label": "Fit width", title: "Fit page width", "aria-pressed": "true" }, "Width"),
+      el("button", { type: "button", "data-zoom": "fit-page", "aria-label": "Fit page", title: "Fit whole page", "aria-pressed": "false" }, "Page"),
+      el("button", { type: "button", id: "pdf-rotate", "aria-label": "Rotate 90 degrees clockwise", title: "Rotate 90\u00b0 clockwise" }, pdfIcon("rotate")),
+      el("button", { type: "button", id: "pdf-spread", "aria-pressed": "false", "aria-label": "Two-page view", title: "Two-page spread" }, pdfIcon("spread"))
+    ),
+    el("span", { class: "pdf-sep", "aria-hidden": "true" }),
+    el("div", { class: "pdf-bar-group pdf-tools", role: "group", "aria-label": "Annotation tools" },
+      el("button", { type: "button", "data-tool": "select", "aria-pressed": "true", "aria-label": "Select and read", title: "Select & Read" }, pdfIcon("select")),
+      el("div", { class: "pdf-tool-wrap" },
+        el("button", { type: "button", "data-tool": "highlight", "aria-pressed": "false", "aria-label": "Highlight", title: "Highlight text or region" }, pdfIcon("highlight"), el("i", { class: "pdf-swatch-dot", "data-dot": "highlight" })),
+        el("div", { class: "pdf-popover", "data-popover": "highlight", hidden: true, role: "dialog", "aria-label": "Highlight color" },
+          el("div", { class: "pdf-pop-label" }, "Highlight color"),
+          el("div", { class: "pdf-swatches", "data-swatches": "highlight" })
+        )
+      ),
+      el("div", { class: "pdf-tool-wrap" },
+        el("button", { type: "button", "data-tool": "draw", "aria-pressed": "false", "aria-label": "Draw", title: "Freehand draw" }, pdfIcon("draw"), el("i", { class: "pdf-swatch-dot", "data-dot": "draw" })),
+        el("div", { class: "pdf-popover", "data-popover": "draw", hidden: true, role: "dialog", "aria-label": "Pen options" },
+          el("div", { class: "pdf-pop-label" }, "Ink color"),
+          el("div", { class: "pdf-swatches", "data-swatches": "draw" }),
+          el("div", { class: "pdf-pop-label" }, "Thickness"),
+          el("div", { class: "pdf-thickness-row" },
+            el("div", { class: "pdf-width-presets", "data-widths": "draw" }),
+            el("input", { type: "range", id: "pdf-ink-width", min: "1", max: "16", value: "4", "aria-label": "Stroke thickness" })
+          )
+        )
+      ),
+      el("div", { class: "pdf-tool-wrap" },
+        el("button", { type: "button", "data-tool": "text", "aria-pressed": "false", "aria-label": "Add text", title: "Add text box" }, pdfIcon("text"), el("i", { class: "pdf-swatch-dot", "data-dot": "text" })),
+        el("div", { class: "pdf-popover", "data-popover": "text", hidden: true, role: "dialog", "aria-label": "Text options" },
+          el("div", { class: "pdf-pop-label" }, "Text color"),
+          el("div", { class: "pdf-swatches", "data-swatches": "text" }),
+          el("div", { class: "pdf-pop-label" }, "Font size"),
+          el("div", { class: "pdf-size-presets", "data-sizes": "text" })
+        )
+      ),
+      el("button", { type: "button", "data-tool": "comment", "aria-pressed": "false", "aria-label": "Add comment", title: "Add sticky note comment" }, pdfIcon("comment")),
+      el("button", { type: "button", "data-tool": "erase", "aria-pressed": "false", "aria-label": "Erase", title: "Erase annotations" }, pdfIcon("erase"))
+    ),
+    el("span", { class: "pdf-sep", "aria-hidden": "true" }),
+    el("div", { class: "pdf-bar-group pdf-actions" },
+      el("button", { type: "button", id: "pdf-undo", disabled: true, "aria-label": "Undo", title: "Undo (Ctrl+Z)" }, pdfIcon("undo")),
+      el("button", { type: "button", id: "pdf-redo", disabled: true, "aria-label": "Redo", title: "Redo (Ctrl+Y)" }, pdfIcon("redo")),
+      el("button", { type: "button", id: "pdf-save", "aria-label": "Save PDF", title: "Save annotated PDF" }, pdfIcon("save")),
+      el("button", { type: "button", id: "pdf-print", "aria-label": "Print PDF", title: "Print PDF" }, pdfIcon("print"))
+    )
+  );
 
   const sidebarToggleBtn = bar.querySelector("#pdf-sidebar-toggle");
   const pageInputEl = bar.querySelector("#pdf-page-input");
@@ -546,7 +570,10 @@ export function createPdfViewer(container, { onPageChange } = {}) {
     btn.dataset.width = String(w);
     btn.setAttribute("aria-label", w + "px stroke");
     btn.setAttribute("aria-pressed", String(w === editor.inkWidth));
-    btn.innerHTML = `<span style="width:${Math.min(14, w + 3)}px;height:${Math.min(14, w + 3)}px"></span>`;
+    const dot = document.createElement("span");
+    dot.style.width = Math.min(14, w + 3) + "px";
+    dot.style.height = Math.min(14, w + 3) + "px";
+    btn.replaceChildren(dot);
     btn.onclick = e => {
       e.stopPropagation();
       editor.inkWidth = w;
@@ -1047,7 +1074,12 @@ export function createPdfViewer(container, { onPageChange } = {}) {
       btn.className = "pdf-thumb" + (meta.pageNum === currentPageNum ? " active" : "");
       btn.dataset.page = String(meta.pageNum);
       btn.dataset.thumbRendered = "false";
-      btn.innerHTML = `<canvas width="120" height="156"></canvas><span>${meta.pageNum}</span>`;
+      const thumbCanvas = document.createElement("canvas");
+      thumbCanvas.width = 120;
+      thumbCanvas.height = 156;
+      const thumbLabel = document.createElement("span");
+      thumbLabel.textContent = String(meta.pageNum);
+      btn.replaceChildren(thumbCanvas, thumbLabel);
       btn.onclick = () => jumpToPage(meta.pageNum);
       frag.append(btn);
     }

@@ -1,5 +1,6 @@
 import { createPdfViewer, splitSentenceRuns } from "./pdf-view.js";
 
+const SVG_NS = "http://www.w3.org/2000/svg";
 const $ = id => document.getElementById(id);
 const backgrounds = document.querySelectorAll('input[name="theme"]');
 function applyBackground(value) {
@@ -74,13 +75,24 @@ function icon(key) {
     plus: "M12 5v14M5 12h14",
     minus: "M5 12h14"
   };
-  return (
-    '<svg aria-hidden="true" viewBox="0 0 24 24" fill="' +
-    (["play", "pause", "stop"].includes(key) ? "currentColor" : "none") +
-    '" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="' +
-    paths[key] +
-    '"/></svg>'
-  );
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", ["play", "pause", "stop"].includes(key) ? "currentColor" : "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.8");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("stroke-linecap", "round");
+  const path = document.createElementNS(SVG_NS, "path");
+  path.setAttribute("d", paths[key] || "");
+  svg.append(path);
+  return svg;
+}
+
+function labelSpan(text) {
+  const span = document.createElement("span");
+  span.textContent = text;
+  return span;
 }
 
 const pdfViewer = createPdfViewer(pdfContainer, {
@@ -297,7 +309,7 @@ function offerDownload(button, error, retry) {
 }
 
 function controls(message) {
-  $("play").innerHTML = icon(playing ? "pause" : "play");
+  $("play").replaceChildren(icon(playing ? "pause" : "play"));
   $("play").setAttribute("aria-label", playing ? "Pause" : "Play");
   const pageTag =
     viewMode === "pdf" && parts[index]?.pageNum && pdfNumPages > 1
@@ -466,7 +478,7 @@ function setViewMode(mode) {
     CSS.highlights.delete("lilt-word");
     article.hidden = true;
     pdfContainer.hidden = false;
-    toggleBtn.innerHTML = icon("article") + "<span>Focused text</span>";
+    toggleBtn.replaceChildren(icon("article"), labelSpan("Focused text"));
     toggleBtn.setAttribute("aria-pressed", "false");
     toggleBtn.title = "Switch to focused text reader with themes";
     pdfViewer.refreshLayout();
@@ -485,7 +497,7 @@ function setViewMode(mode) {
     pdfContainer.hidden = true;
     article.hidden = false;
     if (hasPdf) {
-      toggleBtn.innerHTML = icon("pages") + "<span>Original pages</span>";
+      toggleBtn.replaceChildren(icon("pages"), labelSpan("Original pages"));
       toggleBtn.setAttribute("aria-pressed", "true");
       toggleBtn.title = "Switch back to original PDF pages";
     }
@@ -743,8 +755,8 @@ window.addEventListener("pagehide", () => {
 });
 
 function initVoices() {
-  document.querySelectorAll("[data-icon]").forEach(el => (el.innerHTML = icon(el.dataset.icon)));
-  for (const key of ["prev", "next", "play"]) $(key).innerHTML = icon(key);
+  document.querySelectorAll("[data-icon]").forEach(node => node.replaceChildren(icon(node.dataset.icon)));
+  for (const key of ["prev", "next", "play"]) $(key).replaceChildren(icon(key));
   document.querySelector("#browse b").textContent = names[$("voice").value];
   const dialog = document.querySelector("dialog");
   let savedFavs = [];
@@ -764,7 +776,7 @@ function initVoices() {
     if (sample.src) URL.revokeObjectURL(sample.src);
     sample.removeAttribute("src");
     sample.load();
-    if (active) active.innerHTML = icon("play");
+    if (active) active.replaceChildren(icon("play"));
     active = null;
     $("feedback").textContent = "Select a name to use it, or preview with the play button.";
   }
@@ -776,7 +788,7 @@ function initVoices() {
     if (cancel) return;
     active = button;
     const id = token;
-    button.innerHTML = icon("stop");
+    button.replaceChildren(icon("stop"));
     $("feedback").textContent = download ? "Downloading and verifying voice…" : "Preparing " + names[n] + "…";
     try {
       const blob = await synth(null, n, download);
@@ -808,11 +820,20 @@ function initVoices() {
       row.className = "row";
       const current = n === Number($("voice").value);
       if (current) row.classList.add("chosen");
-      row.innerHTML =
-        '<button aria-label="Preview ' + name + '">' + icon("play") + "</button>" +
-        '<button class="pick">' + name + " <small>" + (n < 8 ? "US" : "UK") + " #" + (n + 1) + "</small>" + (current ? icon("check") : "") + "</button>" +
-        '<button aria-label="Favorite ' + name + '" aria-pressed="' + favorites.has(n) + '">' + icon("star") + "</button>";
-      const [listen, pick, star] = row.children;
+      const listen = document.createElement("button");
+      listen.setAttribute("aria-label", "Preview " + name);
+      listen.append(icon("play"));
+      const pick = document.createElement("button");
+      pick.className = "pick";
+      const detail = document.createElement("small");
+      detail.textContent = (n < 8 ? "US" : "UK") + " #" + (n + 1);
+      pick.append(name + " ", detail);
+      if (current) pick.append(icon("check"));
+      const star = document.createElement("button");
+      star.setAttribute("aria-label", "Favorite " + name);
+      star.setAttribute("aria-pressed", String(favorites.has(n)));
+      star.append(icon("star"));
+      row.append(listen, pick, star);
       listen.onclick = () => preview(n, listen);
       pick.onclick = () => {
         if (!current) {
